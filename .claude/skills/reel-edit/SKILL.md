@@ -67,6 +67,7 @@ Si le téléchargement d'un modèle échoue : Whisper ou Parakeet des releases G
 1. Compose la vidéo : `composite.py $P --out renders/video.mp4` (sans `--with-audio`).
 2. `python3 $KIT/scripts/sound.py $P --video renders/video.mp4 --out renders/final.mp4 [--music <fichier>] [--cover <t>]` : SFX depuis `cues.json` (hit sur le hook, tap sur les clics, whoosh sur les changements de scène, chime de fin), voix nettoyée et au-dessus, master -14 LUFS, pics < -1 dB, cover.
 3. Les SFX perso (WAV) dans `reel-kit/assets/sfx/` ou `$P/sfx/` (hit, tap, whoosh, chime) remplacent les sons générés.
+3b. SFX réels optionnels : `python3 $KIT/scripts/openverse_sfx.py "whoosh" --n 5 --download $P/sfx` (Openverse, CC0 / CC BY seulement, licence et crédit dans la sortie). Pour un mix complet à partir de vrais enregistrements, voir le skill `real-sound`. Pour écouter et vérifier le son, voir le skill `earshot`.
 4. `python3 $KIT/scripts/final_check.py $P/renders/final.mp4`. Rapporte le résultat tel quel, FAIL compris.
 5. Donne la checklist de `reel-kit/prompts/07-before-you-post.md`.
 
