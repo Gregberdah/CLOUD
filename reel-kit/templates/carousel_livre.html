@@ -46,8 +46,8 @@ body.render #viewport { position: absolute; left: 0; top: 0; width: 1080px; heig
 .pg .hdr .name { position: static; }
 .pg .ed { font: 600 22px 'Inter', sans-serif; letter-spacing: .28em; display: flex; align-items: center; gap: 12px; }
 .pg .ed svg { width: 24px; height: 22px; }
-.pg .cover { position: absolute; left: 112px; top: 250px; width: 250px; height: 340px; perspective: 1200px; }
-.pg .book { width: 250px; height: 340px; transform-style: preserve-3d; position: relative; }
+.pg .cover { position: absolute; left: 112px; top: 246px; width: 250px; height: 358px; perspective: 1200px; }
+.pg .book { width: 250px; height: 358px; transform-style: preserve-3d; position: relative; }
 .pg .head { position: absolute; left: 420px; top: 262px; right: 100px; }
 .pg .kick { font-size: 24px; font-weight: 600; letter-spacing: .3em; color: #59609A; }
 .pg .ttl { font-size: 88px; font-weight: 600; line-height: .98; margin-top: 14px; }
@@ -87,7 +87,7 @@ body.render #viewport { position: absolute; left: 0; top: 0; width: 1080px; heig
    motif : waves | tune | roots | count | song | type | sprout | path (optionnel)
    ============================================================ */
 const V2 = false;
-const AUTEUR = 'DAVID BRAMI', EDITEUR = 'REBEL EDITIONS';
+const AUTEUR = 'DAVID BRAMI', EDITEUR = 'REBEL ÉDITIONS';
 const PIED = 'Ils nous observent, arrêtons de leur mentir';
 const BG = ['blue', 'grey', 'white', 'grey', 'white', 'blue', 'grey', 'white', 'grey'];
 const CARROUSELS = [
@@ -422,12 +422,12 @@ function programmeSlide(root) {
   el('span', { text: EDITEUR }, ed);
   // couverture qui se dessine
   const cov = el('div', { class: 'cover' }, root), book = el('div', { class: 'book' }, cov);
-  book.innerHTML = `<svg viewBox="0 0 250 340" width="250" height="340" style="position:absolute;inset:0;overflow:visible">
-    <defs><clipPath id="cvr"><circle id="cvc" cx="125" cy="170" r="0"/></clipPath><linearGradient id="cvs" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><clipPath id="cvb"><rect width="250" height="340" rx="3"/></clipPath></defs>
-    <rect x="6" y="10" width="250" height="340" rx="3" fill="#0A1D8C" opacity="0" id="cvsh"/>
+  book.innerHTML = `<svg viewBox="0 0 250 358" width="250" height="358" style="position:absolute;inset:0;overflow:visible">
+    <defs><clipPath id="cvr"><circle id="cvc" cx="125" cy="179" r="0"/></clipPath><linearGradient id="cvs" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><clipPath id="cvb"><rect width="250" height="358" rx="3"/></clipPath></defs>
+    <rect x="6" y="10" width="250" height="358" rx="3" fill="#0A1D8C" opacity="0" id="cvsh"/>
     <g clip-path="url(#cvr)">
-      <rect width="250" height="340" rx="3" fill="#FFFFFF"/>
-      ${C.image ? `<image href="${C.image}" width="250" height="340" preserveAspectRatio="xMidYMid slice"/>` : `
+      <rect width="250" height="358" rx="3" fill="#FFFFFF"/>
+      ${C.image ? `<image href="${C.image}" width="250" height="358" preserveAspectRatio="xMidYMid slice"/>` : `
       <text x="22" y="34" font-family="EB Garamond" font-weight="600" font-size="9" letter-spacing="2.2" fill="#0A1D8C">${C.surtitre}</text>
       <text x="125" y="96" text-anchor="middle" font-family="EB Garamond" font-weight="700" font-size="27" fill="#0A1D8C">${C.titre.split(' ').slice(0, 1).join(' ')}</text>
       <text x="125" y="124" text-anchor="middle" font-family="EB Garamond" font-weight="700" font-size="27" fill="#0A1D8C">${C.titre.split(' ').slice(1).join(' ')}</text>
@@ -437,10 +437,11 @@ function programmeSlide(root) {
     </g>
     <g clip-path="url(#cvb)"><rect id="cvl" x="-160" y="-20" width="90" height="400" fill="url(#cvs)" transform="skewX(-16)"/></g>
     <g fill="none" stroke="#0A1D8C" stroke-width="2.2" stroke-linecap="round">
-      <rect class="ln" x="1" y="1" width="248" height="338" rx="3" pathLength="1" stroke-dasharray="1"/>
-      <path class="ln" d="M14 1 V 339" pathLength="1" stroke-dasharray="1" opacity=".5"/>
-      <path class="ln" d="M60 92 H 190" pathLength="1" stroke-dasharray="1"/>
-      <path class="ln" d="M70 120 H 180" pathLength="1" stroke-dasharray="1"/>
+      <rect class="ln" x="1" y="1" width="248" height="356" rx="3" pathLength="1" stroke-dasharray="1"/>
+      <path class="ln" d="M14 1 V 357" pathLength="1" stroke-dasharray="1" opacity=".5"/>
+      <path class="ln" d="M228 68 H 156" pathLength="1" stroke-dasharray="1"/>
+      <path class="ln" d="M228 90 H 138" pathLength="1" stroke-dasharray="1"/>
+      <path class="ln" d="M1 156 H 249" pathLength="1" stroke-dasharray="1" opacity=".5"/>
     </g></svg>`;
   const lns = [...book.querySelectorAll('.ln')], cvc = book.querySelector('#cvc'), cvl = book.querySelector('#cvl'), cvsh = book.querySelector('#cvsh');
   const head = el('div', { class: 'head' }, root);
@@ -461,7 +462,7 @@ function programmeSlide(root) {
   const set = t => {
     fade(hdr, easeOut(prog(t, 0, .4)), 10);
     lns.forEach((n, i) => { n.setAttribute('stroke-dashoffset', 1 - easeInOut(prog(t, .2 + i * .15, 1.2 + i * .15))); n.style.opacity = 1 - easeOut(prog(t, 1.9, 2.4)); });
-    cvc.setAttribute('r', 230 * easeOut(prog(t, 1.4, 2.1)));
+    cvc.setAttribute('r', 240 * easeOut(prog(t, 1.4, 2.1)));
     cvsh.setAttribute('opacity', .18 * easeOut(prog(t, 1.6, 2.2)));
     const ry = t > 2 ? -10 * Math.sin((t - 2) * 1.6) * Math.exp(-(t - 2) * .5) : 0;
     book.style.transform = `rotateY(${ry * (V2 ? 2 : 1)}deg)` + (V2 ? ` translateY(${Math.sin(t * 1.6) * 6 * prog(t, 2.6, 3.4)}px)` : '');
