@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ils nous observent : 4 concepts</title>
+<style>
+@font-face { font-family: 'EB Garamond'; font-style: normal; font-weight: 400 800; src: url(__FONT_GARAMOND__); }
+@font-face { font-family: 'EB Garamond'; font-style: italic; font-weight: 400 800; src: url(__FONT_GARAMOND_IT__); }
+@font-face { font-family: 'Inter'; font-weight: 600; src: url(__FONT_INTER__); }
+@font-face { font-family: 'DM Mono'; font-weight: 500; src: url(__FONT_MONO__); }
+:root { --blue:#002091; --ink:#0A1D8C; --grey:#D6D8E5; --white:#F7F6FB; --night:#00072E; --muted:#8E92AE; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #1E1E22; height: 100%; overflow: hidden; font-family: 'EB Garamond', Georgia, serif; }
+#app { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+#tabs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+#tabs button, #ui button { background: #2A2A30; color: #EDEDF2; border: 1px solid #3A3A42; border-radius: 999px; height: 40px; padding: 0 18px; font: 500 16px 'EB Garamond', serif; cursor: pointer; }
+#tabs button.on { background: var(--blue); border-color: var(--blue); }
+#viewport { position: relative; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.5); touch-action: pan-y; }
+#stage { position: absolute; left: 0; top: 0; width: 1080px; height: 1350px; transform-origin: 0 0; }
+#ui { display: flex; align-items: center; gap: 12px; user-select: none; }
+#dots { display: flex; gap: 7px; }
+#dots i { width: 8px; height: 8px; border-radius: 50%; background: #44444C; cursor: pointer; }
+#dots i.on { background: #C9CCE0; }
+#label { font: italic 400 16px 'EB Garamond', serif; color: #A9ABBD; }
+body.render #app { display: block; }
+body.render #tabs, body.render #ui, body.render #label { display: none; }
+body.render #viewport { position: absolute; left: 0; top: 0; width: 1080px; height: 1350px; box-shadow: none; }
+
+.slide { position: absolute; inset: 0; overflow: hidden; color: var(--ink); background: var(--white); }
+.slide.grey { background: var(--grey); } .slide.blue { background: var(--blue); color: #fff; } .slide.night { background: var(--night); color: #fff; }
+.abs { position: absolute; }
+.name { position: absolute; left: 112px; top: 112px; font-size: 30px; font-weight: 500; letter-spacing: .32em; }
+.foot { position: absolute; left: 112px; right: 112px; top: 1240px; display: flex; justify-content: space-between; align-items: center; font-style: italic; font-size: 30px; opacity: .6; }
+.foot .arr { font-style: normal; font-size: 40px; opacity: 1; }
+.tb { position: absolute; }
+.tb .w { position: relative; display: inline-block; white-space: pre; }
+.tb .m { display: inline-block; overflow: hidden; padding: .12em .05em .16em; margin: -.12em -.05em -.16em; vertical-align: top; }
+.tb .i { display: inline-block; white-space: pre; }
+.tb .ul { position: absolute; bottom: -.04em; height: .14em; overflow: visible; }
+.tb.it { font-style: italic; }
+.ph { position: absolute; background-size: cover; background-repeat: no-repeat; }
+.mono { font-family: 'DM Mono', monospace; font-weight: 500; letter-spacing: .14em; }
+.sans { font-family: 'Inter', sans-serif; font-weight: 600; }
+.caps { font-family: 'Inter', sans-serif; font-weight: 600; font-size: 20px; letter-spacing: .26em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="tabs"></div>
+  <div id="viewport"><div id="stage"></div></div>
+  <div id="ui"><button id="prev">&lsaquo;</button><div id="dots"></div><button id="next">&rsaquo;</button><button id="replay">Rejouer</button></div>
+  <div id="label"></div>
+</div>
+<script>
+{
+const IMG = {}; /*IMG*/
+const LOGOS = {}; /*LOGOS*/
+const W = 1080, H = 1350, AUTEUR = 'DAVID BRAMI', PIED = 'Ils nous observent, arrêtons de leur mentir';
+const RDV = [['SAM. 5 DÉC.', 'Sortie du livre', 'En librairie et sur davidbrami.fr'], ['DIM. 6 DÉC.', 'Dédicace', '11h · Librairie Lamartine'], ['JEU. 10 DÉC.', 'Soirée de lancement', 'Le Royal Monceau · Paris']];
+
+/* ---------- utilitaires : tout est fonction de t ---------- */
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, p) => a + (b - a) * p;
+const easeOut = x => 1 - Math.pow(1 - clamp(x), 3);
+const easeInOut = x => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let x = Math.imul(seed ^ seed >>> 15, 1 | seed); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
+const el = (tag, a = {}, parent) => { const n = document.createElement(tag); for (const k in a) { if (k === 'style') n.style.cssText = a[k]; else if (k === 'text') n.textContent = a[k]; else if (k === 'class') n.className = a[k]; else n.setAttribute(k, a[k]); } if (parent) parent.appendChild(n); return n; };
+const NS = 'http://www.w3.org/2000/svg';
+const sv = (tag, a = {}, parent) => { const n = document.createElementNS(NS, tag); for (const k in a) n.setAttribute(k, a[k]); if (parent) parent.appendChild(n); return n; };
+const fade = (n, p, dy = 0) => { n.style.opacity = p; n.style.transform = dy ? `translateY(${(1 - p) * dy}px)` : ''; };
+const typo = s => s.replace(/« /g, '« ').replace(/ »/g, ' »').replace(/ :/g, ' :').replace(/ \?/g, ' ?').replace(/ !/g, ' !');
+const photo = (root, key, css) => el('div', { class: 'ph', style: `background-image:url(${IMG[key] || ''});${css}` }, root);
+
+/* Bloc de texte : taille ajustée à la boîte, lignes qui montent depuis un masque, mot clé souligné à la main. */
+function textBlock(root, text, o) {
+  const q = el('div', { class: 'tb' + (o.italic ? ' it' : ''), style: `left:${o.x}px;top:${o.y}px;width:${o.w}px;color:${o.color || 'inherit'};font-weight:${o.weight || 600};line-height:${o.lh || 1.12};text-align:${o.align || 'left'};font-family:${o.font || "'EB Garamond', serif"};letter-spacing:${o.ls || '-.005em'};${o.css || ''}` }, root);
+  const raw = typo(text).split(' ');
+  const words = raw.map((w, i) => { const n = el('span', { class: 'w' }, q), m = el('span', { class: 'm' }, n), inner = el('span', { class: 'i', text: w }, m); if (i < raw.length - 1) q.appendChild(document.createTextNode(' ')); return { n, inner, w }; });
+  let size = o.max; q.style.fontSize = size + 'px';
+  while ((q.scrollHeight > o.h || q.scrollWidth > o.w + 2) && size > o.min) { size -= 2; q.style.fontSize = size + 'px'; }
+  const sh = q.scrollHeight; q.style.top = (o.valign === 'top' ? o.y : o.valign === 'bottom' ? o.y + o.h - sh : o.y + (o.h - sh) / 2) + 'px';
+  const lines = []; words.forEach(w => { const y = w.n.offsetTop; let L = lines.find(l => Math.abs(l.y - y) < 8); if (!L) lines.push(L = { y, ws: [] }); L.ws.push(w); });
+  let tt = o.t0 ?? .5; lines.forEach(L => { L.ws.forEach((w, j) => w.t = tt + j * .05); tt += (o.lineStep ?? .3) + .07 * L.ws.length; });
+  const end = tt, plain = words.map(w => w.w.replace(/[«» .,:;…!?]/g, ''));
+  let unders = [];
+  if (o.key) { const kw = o.key.split(' '); let ki = -1; for (let i = 0; i + kw.length <= words.length; i++) if (kw.every((k, j) => plain[i + j] === k)) { ki = i; break; }
+    if (ki >= 0) unders = words.slice(ki, ki + kw.length).map((w, j) => {
+      const tn = w.inner.firstChild, s0 = tn.data.indexOf(plain[ki + j][0]), rg = document.createRange(); rg.setStart(tn, s0); rg.setEnd(tn, s0 + plain[ki + j].length);
+      const R = rg.getBoundingClientRect(), N = w.n.getBoundingClientRect(), ratio = w.n.offsetWidth / N.width;
+      const s = sv('svg', { class: 'ul', viewBox: '0 0 100 10', preserveAspectRatio: 'none' }, w.n);
+      s.style.left = ((R.left - N.left) * ratio - 4) + 'px'; s.style.width = (R.width * ratio + 8) + 'px';
+      sv('path', { d: 'M2 6 Q 30 1.5, 55 5 T 98 4', fill: 'none', stroke: o.keyColor || 'currentColor', 'stroke-width': 7, 'stroke-linecap': 'round', 'vector-effect': 'non-scaling-stroke' }, s);
+      return { s, t: end + .1 + j * .28 };
+    }); }
+  const set = t => {
+    words.forEach(w => { const p = easeOut(prog(t, w.t, w.t + .7)); w.inner.style.transform = `translateY(${(1 - p) * 105}%)`; w.inner.style.opacity = clamp(p * 1.6); });
+    unders.forEach(u => { const k = easeInOut(prog(t, u.t, u.t + .45)); u.s.style.clipPath = `inset(-50% ${(1 - k) * 100}% -50% 0)`; u.s.style.opacity = k > 0 ? 1 : 0; });
+  };
+  return { q, words, end, set, size, under: unders.length ? unders[unders.length - 1].t + .45 : end };
+}
+/* Habillage commun : nom en haut, pied de page, flèche qui appelle à glisser. */
+function chrome(root, o = {}) {
+  const name = o.name === false ? null : el('div', { class: 'name', text: AUTEUR, style: o.color ? `color:${o.color}` : '' }, root);
+  let foot = null, arr = null;
+  if (o.foot !== false) { foot = el('div', { class: 'foot', style: o.color ? `color:${o.color}` : '' }, root); el('span', { text: PIED }, foot); arr = el('span', { class: 'arr', text: '→' }, foot); }
+  return (t, end) => { if (name) fade(name, easeOut(prog(t, 0, .4)), 10); if (foot) { fade(foot, .6 * easeOut(prog(t, .1, .5))); const a = t - end - .6; arr.style.transform = `translateX(${a > 0 ? Math.abs(Math.sin(a * 3.2)) * 16 * clamp(a * 2) : 0}px)`; } };
+}
+/* Couverture en 3D qui flotte */
+function book(root, x, y, w, o = {}) {
+  const h = w * 889 / 620;
+  const wrap = el('div', { class: 'abs', style: `left:${x}px;top:${y}px;width:${w}px;height:${h}px;perspective:1600px` }, root);
+  const b = el('div', { style: `position:relative;width:${w}px;height:${h}px;transform-style:preserve-3d` }, wrap);
+  el('div', { style: `position:absolute;inset:0;background:url(${IMG.couverture || ''}) center/cover;border-radius:2px 5px 5px 2px;box-shadow:${o.dark ? '0 40px 80px rgba(0,0,0,.6)' : '0 40px 70px rgba(0,16,94,.35)'}` }, b);
+  el('div', { style: `position:absolute;left:0;top:0;bottom:0;width:${w * .045}px;background:linear-gradient(90deg,rgba(0,0,0,.25),rgba(255,255,255,.18),rgba(0,0,0,0))` }, b);
+  const shine = el('div', { style: `position:absolute;inset:0;overflow:hidden;border-radius:2px 5px 5px 2px` }, b);
+  const sw = el('div', { style: `position:absolute;top:-10%;height:120%;width:35%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.45),rgba(255,255,255,0));transform:skewX(-14deg)` }, shine);
+  return (t, t0 = 0) => {
+    const e = easeOut(prog(t, t0, t0 + 1.2));
+    wrap.style.opacity = e; b.style.transform = `translateY(${(1 - e) * 80 + Math.sin(t * 1.4) * 6}px) rotateY(${lerp(-38, -14, e) + Math.sin(t * .9) * 3}deg) rotateX(${4 * (1 - e) + 2}deg)`;
+    sw.style.left = lerp(-60, 140, easeInOut(prog(t, t0 + 1.2, t0 + 2))) + '%';
+  };
+}
+/* Les 3 rendez-vous, en compact */
+function rdv(root, x, y, w, o = {}) {
+  const box = el('div', { class: 'abs', style: `left:${x}px;top:${y}px;width:${w}px` }, root);
+  const rows = RDV.map(([d, ev, det]) => {
+    const r = el('div', { style: `display:grid;grid-template-columns:${o.col || 230}px 1fr;align-items:baseline;padding:18px 0;border-top:2px solid ${o.dark ? 'rgba(255,255,255,.25)' : 'rgba(10,29,140,.25)'}` }, box);
+    el('div', { class: 'sans', style: 'font-size:26px;letter-spacing:.08em', text: d }, r);
+    const b = el('div', {}, r); el('div', { style: 'font-size:40px;font-weight:600;line-height:1.05', text: ev }, b); el('div', { style: 'font-size:28px;font-style:italic;opacity:.75;margin-top:4px', text: det }, b);
+    return r;
+  });
+  return (t, t0) => rows.forEach((r, i) => fade(r, easeOut(prog(t, t0 + i * .25, t0 + .5 + i * .25)), 18));
+}
+function logos(root, y, o = {}) {
+  const row = el('div', { class: 'abs', style: `left:112px;right:112px;top:${y}px;height:70px;display:flex;justify-content:space-between;align-items:center` }, root);
+  const LH = { fnac: 62, cultura: 48, leclerc: 44, amazon: 46 };
+  const its = ['fnac', 'cultura', 'leclerc', 'amazon'].map(k => LOGOS[k] ? el('img', { src: LOGOS[k], style: `height:${LH[k]}px;display:block` }, row) : el('span', { class: 'sans', style: 'font-size:28px', text: k }, row));
+  return (t, t0) => its.forEach((s, i) => { const p = prog(t, t0 + i * .12, t0 + .5 + i * .12); s.style.opacity = easeOut(p); s.style.transform = `scale(${p <= 0 ? .6 : 1 + .2 * Math.sin(p * Math.PI) * (1 - p) - .4 * (1 - easeOut(p))})`; });
+}
+function noiseCanvas(root, op) {
+  const cv = el('canvas', { width: 270, height: 338, style: `position:absolute;inset:0;width:1080px;height:1350px;image-rendering:pixelated;mix-blend-mode:screen;opacity:${op}` }, root);
+  const c = cv.getContext('2d'), img = c.createImageData(270, 338);
+  return (t, a) => { const r = rng(Math.floor(t * 30) + 7); for (let i = 0; i < img.data.length; i += 4) { const v = r() * 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; } c.putImageData(img, 0, 0); cv.style.opacity = a; };
+}
+/* Diapo de fin claire : couverture + question + rendez-vous + enseignes */
+function endSlide(root, o = {}) {
+  root.className = 'slide grey';
+  const hdr = el('div', { class: 'abs', style: 'left:112px;right:112px;top:112px;display:flex;justify-content:space-between;align-items:center' }, root);
+  el('div', { style: 'font-size:30px;font-weight:500;letter-spacing:.32em', text: AUTEUR }, hdr);
+  el('div', { class: 'caps', style: 'display:flex;gap:12px;align-items:center;font-size:22px', html: '' }, hdr).innerHTML = '<svg viewBox="0 0 24 22" width="24" height="22"><path d="M2 2 H22 L12 20 Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg><span>REBEL ÉDITIONS</span>';
+  const bk = book(root, 112, 250, 300);
+  const t1 = textBlock(root, o.head || 'Ils nous observent. Qui ?', { x: 470, y: 250, w: 500, h: 240, max: 84, min: 50, t0: .5, valign: 'top' });
+  const t2 = textBlock(root, o.sub || 'La réponse est dans le livre.', { x: 470, y: 250 + t1.q.scrollHeight + 24, w: 500, h: 160, max: 48, min: 34, t0: t1.end, italic: true, weight: 400, valign: 'top' });
+  const rv = rdv(root, 112, 760, 856);
+  const lg = logos(root, 1225);
+  const dur = 8;
+  return { dur, set: t => { fade(hdr, easeOut(prog(t, 0, .4)), 10); bk(t, .2); t1.set(t); t2.set(t); rv(t, t2.end + .1); lg(t, t2.end + 1.1); } };
+}
+
+/* =====================================================================
+   CARROUSEL 1 · « ON M'A MENTI ! »  la vitrine, puis les coulisses
+   ===================================================================== */
+const D1 = [
+  root => { // 1. le choc
+    root.className = 'slide night';
+    const ph = photo(root, 'nb', 'inset:0;background-position:50% 18%;');
+    el('div', { class: 'abs', style: 'inset:0;background:linear-gradient(180deg,rgba(0,7,46,0) 35%,rgba(0,7,46,.75) 62%,#00072E 88%)' }, root);
+    const ch = chrome(root, { color: '#fff' });
+    const tb = textBlock(root, '« On m’a menti ! »', { x: 100, y: 860, w: 880, h: 330, max: 190, min: 120, t0: .9, key: 'menti', color: '#fff', valign: 'bottom', lineStep: .25 });
+    const dur = 5.5;
+    return { dur, set: t => { ph.style.transform = `scale(${lerp(1.14, 1.0, easeOut(prog(t, 0, dur)))})`; ph.style.filter = `brightness(${lerp(.5, 1, easeOut(prog(t, 0, 1.2)))})`; tb.set(t); ch(t, tb.under); } };
+  },
+  root => { // 2. la vitrine
+    root.className = 'slide';
+    const ch = chrome(root);
+    const fr = el('div', { class: 'abs', style: 'left:112px;top:200px;width:856px;height:640px;overflow:hidden;border-radius:6px' }, root);
+    const ph = photo(fr, 'rue', 'inset:0;background-position:50% 22%;');
+    const glass = el('div', { class: 'abs', style: 'top:-20%;height:140%;width:30%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0));transform:skewX(-18deg)' }, fr);
+    const svg = sv('svg', { class: 'abs', style: 'left:102px;top:190px;overflow:visible', width: 876, height: 660 }, root);
+    const bd = sv('rect', { x: 2, y: 2, width: 872, height: 656, rx: 8, fill: 'none', stroke: '#0A1D8C', 'stroke-width': 4, pathLength: 1, 'stroke-dasharray': 1 }, svg);
+    const tag = el('div', { class: 'caps abs', style: 'left:112px;top:880px;font-size:20px;color:#59609A', text: 'La vitrine' }, root);
+    const tb = textBlock(root, 'Sur le papier, c’est le gendre idéal du business français.', { x: 112, y: 930, w: 856, h: 270, max: 92, min: 60, t0: 1.4, key: 'gendre idéal' });
+    const dur = 6;
+    return { dur, set: t => { bd.setAttribute('stroke-dashoffset', 1 - easeInOut(prog(t, .1, 1.1))); const e = easeOut(prog(t, .7, 1.6)); fr.style.clipPath = `inset(${(1 - e) * 50}% 0 ${(1 - e) * 50}% 0)`; ph.style.transform = `scale(${lerp(1.15, 1.03, easeOut(prog(t, .7, dur)))})`; glass.style.left = lerp(-50, 130, easeInOut(prog(t, 1.8, 2.8))) + '%'; fade(tag, easeOut(prog(t, 1.1, 1.5)), 10); tb.set(t); ch(t, tb.under); } };
+  },
+  root => { // 3. les chiffres
+    root.className = 'slide grey';
+    const ch = chrome(root);
+    const t1 = textBlock(root, 'Cofondateur de Point de Vente, plus d’une centaine de collaborateurs.', { x: 112, y: 210, w: 856, h: 230, max: 72, min: 50, t0: .4 });
+    const big = el('div', { class: 'abs', style: 'left:104px;top:470px;font-size:400px;font-weight:700;line-height:1;letter-spacing:-.03em', text: '0' }, root);
+    const t2 = textBlock(root, 'Plus de 150 immeubles et hôtels vendus sur les cinq dernières années.', { x: 112, y: 900, w: 856, h: 280, max: 64, min: 44, t0: 1.6, italic: true, weight: 500 });
+    const dur = 6.5;
+    return { dur, set: t => { t1.set(t); const k = 1 - Math.pow(1 - prog(t, 1.2, 3.2), 3); big.textContent = String(Math.round(150 * k)); fade(big, easeOut(prog(t, 1.1, 1.5)), 30); t2.set(t); ch(t, t2.end); } };
+  },
+  root => { // 4. les titres, la vitrine impeccable
+    root.className = 'slide';
+    const ch = chrome(root);
+    const items = ['Mentor à HEC et à Polytechnique.', 'Classé au Choiseul 100, le palmarès des jeunes dirigeants qui feront l’économie de demain.'];
+    let y = 220; const rows = items.map((s, i) => {
+      const chk = sv('svg', { class: 'abs', style: `left:112px;top:${y + 14}px`, width: 44, height: 44 }, root);
+      const p = sv('path', { d: 'M6 23 L 18 35 L 38 9', fill: 'none', stroke: '#0A1D8C', 'stroke-width': 5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', pathLength: 1, 'stroke-dasharray': 1 }, chk);
+      const tb = textBlock(root, s, { x: 180, y, w: 788, h: 260, max: 58, min: 42, t0: .4 + i * 1.3, valign: 'top' });
+      y += tb.q.scrollHeight + 50; return { p, tb };
+    });
+    const wrap = el('div', { class: 'abs', style: `left:0;top:${y + 60}px;width:1080px;height:420px;overflow:hidden` }, root);
+    const tb = textBlock(wrap, 'La vitrine est donc impeccable.', { x: 112, y: 0, w: 856, h: 400, max: 130, min: 80, t0: 3.1, valign: 'top' });
+    const sh = el('div', { class: 'abs', style: 'top:0;height:100%;width:22%;background:linear-gradient(90deg,rgba(247,246,251,0),rgba(247,246,251,.9),rgba(247,246,251,0));transform:skewX(-18deg)' }, wrap);
+    const dur = 6.5;
+    return { dur, set: t => { rows.forEach(r => { r.tb.set(t); r.p.setAttribute('stroke-dashoffset', 1 - easeOut(prog(t, r.tb.end - .2, r.tb.end + .3))); }); tb.set(t); sh.style.left = lerp(-30, 120, easeInOut(prog(t, tb.end + .2, tb.end + 1.2))) + '%'; ch(t, tb.end + .8); } };
+  },
+  root => { // 5. le rideau
+    root.className = 'slide blue';
+    const stage = el('div', { class: 'abs', style: 'left:0;top:470px;width:1080px;height:880px;overflow:hidden' }, root);
+    const ph = photo(stage, 'nb', 'left:0;top:-140px;width:1080px;height:1500px;background-position:50% 10%;filter:brightness(.85)');
+    const cur = (side) => el('div', { class: 'abs', style: `top:0;bottom:0;${side}:0;width:50%;background:repeating-linear-gradient(90deg,#001470 0,#0A2BA0 36px,#00105E 72px);box-shadow:${side === 'left' ? '20px' : '-20px'} 0 40px rgba(0,0,0,.45)` }, stage);
+    const L = cur('left'), R = cur('right');
+    const ch = chrome(root, { color: '#fff', foot: false });
+    const tb = textBlock(root, 'La vraie histoire se joue en coulisses…', { x: 112, y: 180, w: 856, h: 260, max: 96, min: 60, t0: .4, color: '#fff' });
+    const arr = el('div', { class: 'abs', style: 'right:112px;top:1240px;color:#fff;font-size:40px', text: '→' }, root);
+    const dur = 6;
+    return { dur, set: t => { tb.set(t); const e = easeInOut(prog(t, tb.end + .2, tb.end + 2)); L.style.transform = `translateX(${-e * 100}%) scaleX(${1 - .25 * e})`; L.style.transformOrigin = '0 50%'; R.style.transform = `translateX(${e * 100}%) scaleX(${1 - .25 * e})`; R.style.transformOrigin = '100% 50%'; ph.style.transform = `scale(${lerp(1.1, 1, e)})`; ch(t, 9); arr.style.opacity = easeOut(prog(t, 3, 3.5)); } };
+  },
+  root => { // 6. le gamin
+    root.className = 'slide';
+    const ch = chrome(root);
+    const tb = textBlock(root, 'Derrière, il y a un gamin de Seine-Saint-Denis, élevé en ZEP, qui fait les marchés forains très jeune pour s’en sortir aux côtés d’un père qui ne savait pas lire.', { x: 112, y: 230, w: 856, h: 940, max: 96, min: 56, t0: .4, key: 'ne savait pas lire' });
+    const dur = Math.max(6, tb.under + 2);
+    return { dur, set: t => { tb.set(t); ch(t, tb.under); } };
+  },
+  root => { // 7. le parcours qui étouffe
+    root.className = 'slide grey';
+    const ch = chrome(root);
+    const tb = textBlock(root, 'Un parcours parfait sous toutes ses coutures qui, avec les années, finit par l’étouffer.', { x: 170, y: 300, w: 740, h: 760, max: 92, min: 56, t0: .5, key: 'l’étouffer' });
+    const r = tb.q.getBoundingClientRect(), st = document.getElementById('stage').getBoundingClientRect(), k = 1080 / st.width;
+    const box = { x: (r.left - st.left) * k - 50, y: (r.top - st.top) * k - 40, w: r.width * k + 100, h: tb.q.scrollHeight + 80 };
+    const fr = el('div', { class: 'abs', style: 'border:6px solid #0A1D8C' }, root);
+    const dur = Math.max(6.5, tb.under + 2);
+    return { dur, set: t => { tb.set(t); const e = easeInOut(prog(t, .2, tb.under + .6)); fr.style.left = lerp(30, box.x, e) + 'px'; fr.style.top = lerp(30, box.y, e) + 'px'; fr.style.width = lerp(1020, box.w, e) + 'px'; fr.style.height = lerp(1290, box.h, e) + 'px'; fr.style.borderWidth = lerp(3, 10, e) + 'px'; tb.q.style.letterSpacing = lerp(.01, -.025, e) + 'em'; ch(t, tb.under); } };
+  },
+  root => { // 8. la chute
+    root.className = 'slide blue';
+    const ch = chrome(root, { color: '#fff' });
+    const tb = textBlock(root, '« Je ne savais pas qu’on pouvait descendre aussi bas dans une vie. »', { x: 112, y: 250, w: 800, h: 700, max: 120, min: 70, t0: .5, color: '#fff', key: 'aussi bas' });
+    const svg = sv('svg', { class: 'abs', style: 'inset:0', width: W, height: H, viewBox: `0 0 ${W} ${H}` }, root);
+    const l = sv('line', { x1: 990, x2: 990, y1: 160, y2: 160, stroke: '#fff', 'stroke-width': 3, opacity: .5 }, svg);
+    const d = sv('circle', { cx: 990, cy: 160, r: 10, fill: '#fff' }, svg);
+    const rp = sv('ellipse', { cx: 990, cy: 1290, rx: 0, ry: 0, fill: 'none', stroke: '#fff', 'stroke-width': 3, opacity: 0 }, svg);
+    const dur = 6;
+    return { dur, set: t => { tb.set(t); const k = Math.pow(prog(t, .6, 2.6), 2.4), y = lerp(160, 1290, k); l.setAttribute('y2', y); d.setAttribute('cy', y); d.setAttribute('opacity', t > .6 ? .9 : 0); const q = prog(t, 2.6, 3.8); rp.setAttribute('rx', 70 * easeOut(q)); rp.setAttribute('ry', 14 * easeOut(q)); rp.setAttribute('opacity', q > 0 ? .6 * (1 - q) : 0); ch(t, tb.under); } };
+  },
+  root => { // 9. on éteint la lumière
+    root.className = 'slide';
+    const ch = chrome(root);
+    const tb = textBlock(root, 'Un récit qui part du réel, la cité, l’ascension, l’argent, le pouvoir, et qui descend là où les livres d’entrepreneurs ne vont jamais : le silence, la solitude, l’épuisement, et ce qui gouverne réellement une vie quand on éteint la lumière.', { x: 112, y: 220, w: 856, h: 960, max: 80, min: 48, t0: .4, lineStep: .22 });
+    const last = tb.words.slice(-5);
+    const dur = Math.max(7, tb.end + 2.6), T = tb.end + .3;
+    return { dur, set: t => {
+      tb.set(t);
+      const off = t > T && !(t > T + .08 && t < T + .15);
+      root.style.background = off ? '#00072E' : '#F7F6FB'; root.style.color = off ? '#fff' : '#0A1D8C';
+      const dim = easeOut(prog(t, T + .4, T + 1.4));
+      tb.words.forEach(w => { if (!last.includes(w) && t > T) w.inner.style.opacity = lerp(1, .28, dim); });
+      last.forEach(w => { w.inner.style.textShadow = t > T ? `0 0 ${30 * dim}px rgba(255,255,255,${.6 * dim})` : ''; });
+      ch(t, T + 1);
+    } };
+  },
+  root => endSlide(root),
+];
+
+/* =====================================================================
+   CARROUSEL 2 · LA COURBE  un seul panorama : on glisse le long d'une vie
+   ===================================================================== */
+const PANO = 9, PW = PANO * W;
+const CURVE = [[-40, 1130], [300, 1090], [620, 1050], [940, 1010], [1300, 970], [1700, 930], [2000, 900], [2300, 830], [2650, 720], [3000, 610], [3400, 530], [3800, 450], [4200, 380], [4600, 330], [4950, 290], [5150, 300], [5300, 700], [5450, 1150], [5800, 1180], [6100, 1165], [6400, 1205], [6700, 1235], [7000, 1220], [7300, 1150], [7600, 1020], [7950, 880], [8300, 760], [8640, 600], [8900, 380], [9100, 150], [9200, -80]];
+const DARK = [5250, 7350];
+const BLOCKS = [
+  [0, 'Derrière, il y a un gamin de Seine-Saint-Denis,', { y: 220, h: 420 }],
+  [1, 'aux côtés d’un père qui ne savait pas lire.', { y: 220, h: 400 }],
+  [2, 'Un parcours parfait sous toutes ses coutures', { y: 200, h: 330 }],
+  [3, 'Plus de 150 immeubles et hôtels vendus sur les cinq dernières années.', { y: 700, h: 470, italic: true, weight: 500 }],
+  [4, 'Sur le papier, c’est le gendre idéal du business français.', { y: 640, h: 500, w: 720 }],
+  [5, '« Mon cerveau, ce drogué de la productivité, avait passé 37 ans à étouffer le silence. »', { y: 200, h: 640, color: '#fff' }],
+  [6, '« Je ne savais pas qu’on pouvait descendre aussi bas dans une vie. »', { y: 200, h: 600, color: '#fff' }],
+  [7, '« À 42 ans, je me suis enfin donné le droit. »', { y: 200, h: 420 }],
+];
+const LABELS = [[620, 'élevé en ZEP'], [1250, 'les marchés forains très jeune'], [1750, 'pour s’en sortir'], [2260, 'Cofondateur de Point de Vente'], [2600, 'plus d’une centaine de collaborateurs'], [3700, 'Mentor à HEC et à Polytechnique'], [4400, 'Classé au Choiseul 100'], [4790, 'La vitrine est donc impeccable.'], [5560, 'le silence'], [5880, 'la solitude'], [6200, 'l’épuisement'], [6880, 'Il allait falloir déprogrammer.']];
+function smooth(P) { let d = `M${P[0][0]} ${P[0][1]}`; for (let i = 0; i < P.length - 1; i++) { const p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || p2; d += ` C ${p1[0] + (p2[0] - p0[0]) / 6} ${p1[1] + (p2[1] - p0[1]) / 6}, ${p2[0] - (p3[0] - p1[0]) / 6} ${p2[1] - (p3[1] - p1[1]) / 6}, ${p2[0]} ${p2[1]}`; } return d; }
+const isDark = x => x > DARK[0] && x < DARK[1];
+const D2 = [...Array(PANO)].map((_, si) => root => {
+  root.className = 'slide';
+  const pano = el('div', { class: 'abs', style: `left:0;top:0;width:${PW}px;height:${H}px;transform:translateX(${-si * W}px);background:linear-gradient(90deg,#EEF0F6 0,#F7F6FB 4700px,#001470 ${DARK[0] + 200}px,#00072E 6300px,#001470 ${DARK[1] - 250}px,#F7F6FB ${DARK[1] + 450}px,#D6D8E5 ${PW}px)` }, root);
+  const svg = sv('svg', { width: PW, height: H, viewBox: `0 0 ${PW} ${H}`, style: 'position:absolute;left:0;top:0;overflow:visible' }, pano);
+  const defs = sv('defs', {}, svg), d = smooth(CURVE);
+  const cp = sv('clipPath', { id: 'rv' + si }, defs), cr = sv('rect', { x: -100, y: -200, width: 0, height: H + 400 }, cp);
+  const zl = sv('clipPath', { id: 'zl' + si }, defs); sv('rect', { x: -100, y: -200, width: DARK[0] + 100, height: H + 400 }, zl); sv('rect', { x: DARK[1], y: -200, width: PW, height: H + 400 }, zl);
+  const zd = sv('clipPath', { id: 'zd' + si }, defs); sv('rect', { x: DARK[0], y: -200, width: DARK[1] - DARK[0], height: H + 400 }, zd);
+  const g = sv('g', { 'clip-path': `url(#rv${si})` }, svg);
+  sv('path', { d, fill: 'none', stroke: '#0A1D8C', 'stroke-width': 7, 'stroke-linecap': 'round', 'clip-path': `url(#zl${si})` }, g);
+  sv('path', { d, fill: 'none', stroke: '#FFFFFF', 'stroke-width': 7, 'stroke-linecap': 'round', 'clip-path': `url(#zd${si})` }, g);
+  const probe = sv('path', { d, fill: 'none', stroke: 'none' }, svg), L = probe.getTotalLength(), yAt = [];
+  for (let l = 0; l <= L; l += 6) { const p = probe.getPointAtLength(l); yAt.push([p.x, p.y]); }
+  const Y = x => { let best = yAt[0]; for (const p of yAt) if (Math.abs(p[0] - x) < Math.abs(best[0] - x)) best = p; return best[1]; };
+  const head = sv('circle', { r: 13, fill: '#0A1D8C' }, svg);
+  const labels = LABELS.map(([x, txt]) => { const y = Y(x), c = isDark(x) ? '#fff' : '#0A1D8C';
+    const dot = sv('circle', { cx: x, cy: y, r: 10, fill: c, opacity: 0 }, svg);
+    const lb = el('div', { class: 'abs', style: `left:${x - 6}px;top:${y - 96}px;font-style:italic;font-size:40px;white-space:nowrap;color:${c}`, text: txt }, pano);
+    return { x, dot, lb }; });
+  const blocks = BLOCKS.map(([s, txt, o]) => ({ s, tb: textBlock(pano, txt, { x: s * W + 100, y: o.y, w: o.w || 860, h: o.h, max: 104, min: 54, t0: .5, color: o.color || '#0A1D8C', italic: o.italic, weight: o.weight, valign: 'top' }) }));
+  let extra = null;
+  if (si === 0) { const n = el('div', { class: 'name', text: AUTEUR }, root); const sw = el('div', { class: 'abs caps', style: 'right:112px;top:118px;font-size:20px', text: 'Glisse →' }, root); extra = t => { fade(n, easeOut(prog(t, 0, .4)), 10); fade(sw, easeOut(prog(t, 2.5, 3)), 10); }; }
+  if (si === PANO - 1) {
+    const bk = book(root, 600, 280, 360);
+    const t1 = textBlock(root, 'Ils nous observent. Qui ?', { x: 112, y: 820, w: 856, h: 200, max: 96, min: 60, t0: 1.4, valign: 'top' });
+    const t2 = textBlock(root, 'La réponse est dans le livre.', { x: 112, y: 830 + t1.q.scrollHeight + 10, w: 856, h: 120, max: 56, min: 40, t0: t1.end, italic: true, weight: 400, valign: 'top' });
+    const dt = el('div', { class: 'abs caps', style: 'left:112px;top:1235px;font-size:22px', text: 'Samedi 5 décembre · en librairie et sur davidbrami.fr' }, root);
+    extra = t => { bk(t, .6); t1.set(t); t2.set(t); fade(dt, easeOut(prog(t, t2.end + .2, t2.end + .7)), 10); };
+  }
+  const x0 = si * W, x1 = si === PANO - 1 ? 9300 : x0 + W, dur = si === PANO - 1 ? 7.5 : 6;
+  return { dur, set: t => {
+    const lx = x0 + (x1 - x0) * easeInOut(prog(t, .3, 3.4)); cr.setAttribute('width', lx + 100);
+    const hy = Y(Math.min(lx, 9150)); head.setAttribute('cx', Math.min(lx, 9150)); head.setAttribute('cy', hy); head.setAttribute('fill', isDark(lx) ? '#fff' : '#0A1D8C'); head.setAttribute('opacity', lx < 9150 ? 1 : 0);
+    labels.forEach(o => { const p = o.x < x0 ? 1 : easeOut(clamp((lx - o.x) / 140)); o.dot.setAttribute('opacity', p); o.lb.style.opacity = p; o.lb.style.transform = `translateY(${(1 - p) * 16}px)`; });
+    blocks.forEach(b => b.tb.set(b.s < si ? 99 : b.s > si ? -1 : t));
+    if (extra) extra(t);
+  } };
+});
+
+/* =====================================================================
+   CARROUSEL 3 · LE SIGNAL  une radio qu'on règle, slide après slide
+   ===================================================================== */
+const FREQ = [88.0, 89.6, 92.3, 94.7, 97.1, 99.8, 102.4, 104.9, 105.12];
+const fx = f => 112 + (f - 88) / 20 * 856;
+function radio(root, si, text, mode, o = {}) {
+  root.className = 'slide night';
+  root.style.background = 'radial-gradient(80% 60% at 50% 40%, #001A8A 0%, #00072E 70%)';
+  const nz = noiseCanvas(root, .3);
+  const name = el('div', { class: 'name', text: AUTEUR, style: 'color:#fff' }, root);
+  const ro = el('div', { class: 'abs mono', style: 'right:112px;top:108px;color:#fff;font-size:34px;text-align:right' }, root);
+  const tb = text ? textBlock(root, text, { x: 112, y: 250, w: 856, h: 640, max: 116, min: 56, t0: o.t0 ?? 1.1, color: '#fff' }) : null;
+  const svg = sv('svg', { class: 'abs', style: 'left:0;top:0', width: W, height: H, viewBox: `0 0 ${W} ${H}` }, root);
+  const wave = sv('path', { fill: 'none', stroke: '#fff', 'stroke-width': 3.5, 'stroke-linejoin': 'round', opacity: mode === 'end' ? 0 : .8 }, svg);
+  const bars = mode === 'five' ? [...Array(40)].map((_, i) => sv('rect', { x: 112 + i * 21.4, width: 13, fill: '#fff', rx: 2 }, svg)) : null;
+  const FIVE = new Set([5, 13, 20, 28, 35]);
+  for (let f = 88; f <= 108.01; f += .5) { const x = fx(f), maj = Math.abs(f % 4) < .01; sv('line', { x1: x, x2: x, y1: 1150, y2: maj ? 1110 : 1130, stroke: '#fff', 'stroke-width': maj ? 3 : 1.5, opacity: maj ? .8 : .4 }, svg); if (maj) { const tx = sv('text', { x, y: 1185, 'text-anchor': 'middle', fill: '#fff', opacity: .6, 'font-family': 'DM Mono', 'font-size': 20 }, svg); tx.textContent = f; } }
+  sv('line', { x1: 112, x2: 968, y1: 1150, y2: 1150, stroke: '#fff', 'stroke-width': 2, opacity: .5 }, svg);
+  const needle = sv('line', { y1: 1085, y2: 1160, stroke: '#9DB0FF', 'stroke-width': 5, 'stroke-linecap': 'round' }, svg);
+  const glow = sv('circle', { cy: 1085, r: 9, fill: '#9DB0FF' }, svg);
+  const arr = el('div', { class: 'abs', style: 'right:112px;top:1240px;color:#fff;font-size:40px', text: '→' }, root);
+  const foot = el('div', { class: 'abs', style: 'left:112px;top:1243px;color:#fff;opacity:.55;font-style:italic;font-size:30px', text: PIED }, root);
+  const r = rng(si + 3), N = [...Array(300)].map(() => r() * 2 - 1);
+  const end = tb ? tb.end : 1.5, lockT = mode === 'mistuned' ? [end - .4, end + 1] : [.3, 1.4];
+  const dur = Math.max(6, end + 2.6);
+  return { dur, tb, set: t => {
+    const lock = easeInOut(prog(t, ...lockT)), quiet = mode === 'silence' ? easeInOut(prog(t, .4, 2.2)) : 0;
+    const f0 = FREQ[si], f1 = FREQ[si + 1];
+    let f = lerp(f0, f1, easeInOut(prog(t, .1, 1.3)));
+    if (mode === 'mistuned') f = f1 + Math.sin(t * 4.5) * 1.3 * (1 - lock);
+    const x = fx(Math.min(f, 108)); needle.setAttribute('x1', x); needle.setAttribute('x2', x); glow.setAttribute('cx', x); glow.setAttribute('opacity', .5 + .5 * lock);
+    ro.innerHTML = o.readout ? o.readout(t) : `<span style="opacity:.55;font-size:22px">FM&nbsp;</span>${f.toFixed(1)}<span style="opacity:.55;font-size:22px">&nbsp;MHz</span>`;
+    nz(t, .32 * (1 - lock) + .04);
+    if (bars) bars.forEach((b, i) => { const keep = FIVE.has(i), off = easeInOut(prog(t, end + .1, end + 1)); const h = (20 + 120 * Math.abs(Math.sin(i * 1.3 + t * (3 + i % 5)))) * (keep ? 1 : 1 - off) * easeOut(prog(t, .2, .8)); b.setAttribute('y', 1040 - h); b.setAttribute('height', Math.max(2, h)); b.setAttribute('opacity', keep ? .9 : .5); });
+    else { let d = ''; const amp = 26 * (1 - quiet);
+      for (let i = 0; i <= 200; i++) { const xx = 112 + i * 856 / 200; let y = Math.sin(xx * .045 - t * 5) * amp * lock + N[(i + Math.floor(t * 25) * 13) % 300] * 60 * (1 - lock) * (1 - quiet);
+        if (mode === 'song') { const seg = Math.floor(i / 25); if (seg % 3 === 2) y = 0; else y = Math.sin(xx * .09 - t * 6) * (10 + 40 * Math.abs(Math.sin(i * .7))) * lock + N[(i + Math.floor(t * 25) * 7) % 300] * 50 * (1 - lock); }
+        d += (i ? 'L' : 'M') + xx.toFixed(1) + ' ' + (1000 + y).toFixed(1); }
+      wave.setAttribute('d', d); }
+    if (tb) { tb.set(t); const jit = (1 - lock) * 10; tb.q.style.filter = `blur(${(1 - lock) * 6}px)`; tb.q.style.transform = `translateX(${(N[Math.floor(t * 30) % 300]) * jit}px)`; tb.q.style.textShadow = lock < 1 ? `${4 * (1 - lock)}px 0 rgba(255,80,80,.5), ${-4 * (1 - lock)}px 0 rgba(80,160,255,.5)` : ''; }
+    fade(name, easeOut(prog(t, 0, .4)), 10); foot.style.opacity = .55 * easeOut(prog(t, .1, .5));
+    const a = t - end - .6; arr.style.transform = `translateX(${a > 0 ? Math.abs(Math.sin(a * 3.2)) * 16 * clamp(a * 2) : 0}px)`;
+    if (o.extra) o.extra(t, lock);
+  } };
+}
+const D3 = [
+  root => radio(root, 0, '« Nous sommes des récepteurs. »', ''),
+  root => radio(root, 1, '« Je ne suis qu’un récepteur, avec un haut-parleur qui fonctionne bien. Un relais. »', ''),
+  root => radio(root, 2, '« Le signal est là. C’est moi qui suis mal réglé. »', 'mistuned', { t0: .6 }),
+  root => radio(root, 3, '« On a voulu réduire la réalité à cinq sens pour ne pas se faire chier, et surtout pour qu’on ne pose pas trop de questions. »', 'five'),
+  root => radio(root, 4, '« Les arbres se parlent depuis toujours. C’est juste nous qui étions sourds. »', ''),
+  root => radio(root, 5, '« Si tu enlèves les silences dans une chanson, on ne perçoit que du bruit. »', 'song'),
+  root => radio(root, 6, '« Le silence n’est pas une absence de réponse. C’est une réponse qu’on n’a pas encore la capacité d’entendre. »', 'silence', { t0: 1.6 }),
+  root => { // fin : la fréquence devient une date
+    let bk, t1, t2, rv;
+    const R = radio(root, 7, '', 'end', { readout: t => { const k = easeInOut(prog(t, 1.2, 2)); return k < 1 ? `<span style="opacity:.55;font-size:22px">FM&nbsp;</span>${lerp(104.9, 105.12, k).toFixed(1)}` : `<span style="opacity:.55;font-size:22px">SORTIE&nbsp;</span>05·12`; } });
+    bk = book(root, 112, 210, 300, { dark: true });
+    t1 = textBlock(root, 'Ils nous observent. Qui ?', { x: 470, y: 230, w: 500, h: 240, max: 84, min: 50, t0: .9, color: '#fff', valign: 'top' });
+    t2 = textBlock(root, 'La réponse est dans le livre.', { x: 470, y: 240 + t1.q.scrollHeight + 16, w: 500, h: 160, max: 48, min: 34, t0: t1.end, italic: true, weight: 400, color: '#fff', valign: 'top' });
+    rv = rdv(root, 112, 680, 856, { dark: true });
+    root.querySelector('.tb') ; // rien
+    return { dur: 8, set: t => { R.set(t); bk(t, .3); t1.set(t); t2.set(t); rv(t, t2.end + .1); } };
+  },
+];
+
+/* =====================================================================
+   CARROUSEL 4 · LES DEUX RAYONS  business à gauche, spiritualité à droite
+   ===================================================================== */
+function rayons(root, left, right, o = {}) {
+  root.className = 'slide';
+  const Lh = el('div', { class: 'abs', style: 'left:0;top:0;width:540px;height:1350px;background:#F7F6FB;color:#111' }, root);
+  const Rh = el('div', { class: 'abs', style: 'left:540px;top:0;width:540px;height:1350px;background:#002091;color:#fff' }, root);
+  el('div', { class: 'caps abs', style: 'left:60px;top:118px;font-size:18px', text: 'Rayon business' }, Lh);
+  el('div', { class: 'caps abs', style: 'left:50px;top:118px;font-size:18px', text: 'Rayon spiritualité' }, Rh);
+  const tag = (p, n, dark) => { const t = el('div', { class: 'abs', style: `left:${dark ? 50 : 60}px;top:1195px;padding:12px 18px;border:2px solid ${dark ? '#fff' : '#111'};border-radius:4px;display:flex;gap:18px;align-items:center` }, p); el('span', { class: 'mono', style: 'font-size:18px', text: n }, t); return t; };
+  const tl = tag(Lh, 'RAYON 01'), tr = tag(Rh, 'RAYON 02', true);
+  el('div', { class: 'abs', style: 'left:0;right:0;top:1170px;height:6px;background:rgba(0,0,0,.12)' }, Lh); el('div', { class: 'abs', style: 'left:0;right:0;top:1170px;height:6px;background:rgba(255,255,255,.2)' }, Rh);
+  const a = textBlock(Lh, left, { x: 60, y: 240, w: 420, h: 880, max: o.lmax || 64, min: 34, t0: .8, font: "'Inter', sans-serif", weight: 600, lh: 1.15, ls: '-.02em' });
+  const b = textBlock(Rh, right, { x: 50, y: 240, w: 430, h: 880, max: o.rmax || 76, min: 38, t0: a.end + .2, color: '#fff' });
+  const seam = el('div', { class: 'abs', style: 'left:537px;top:0;width:6px;height:1350px;background:linear-gradient(180deg,#fff,#9DB0FF,#fff);box-shadow:0 0 30px #9DB0FF' }, root);
+  const arr = el('div', { class: 'abs', style: 'right:60px;top:1215px;color:#fff;font-size:40px', text: '→' }, root);
+  const end = b.end, dur = Math.max(6, end + 2.4);
+  return { dur, Lh, Rh, seam, set: t => {
+    Lh.style.transform = `translateY(${-(1 - easeOut(prog(t, 0, .8))) * 100}%)`; Rh.style.transform = `translateY(${(1 - easeOut(prog(t, .1, .9))) * 100}%)`;
+    seam.style.opacity = easeOut(prog(t, .8, 1.1)) * (.6 + .4 * Math.sin(t * 6)); a.set(t); b.set(t);
+    [tl, tr].forEach((g, i) => fade(g, easeOut(prog(t, .9 + i * .1, 1.3 + i * .1)), 14));
+    const k = t - end - .6; arr.style.transform = `translateX(${k > 0 ? Math.abs(Math.sin(k * 3.2)) * 16 * clamp(k * 2) : 0}px)`;
+  } };
+}
+const D4 = [
+  root => rayons(root, 'Le rayon business n’ose pas la spiritualité.', 'Le rayon spiritualité ne parle pas d’argent.', { lmax: 68, rmax: 80 }),
+  root => rayons(root, 'Cofondateur de Point de Vente.', '« Nous sommes des récepteurs. »'),
+  root => rayons(root, 'Plus de 150 immeubles et hôtels vendus sur les cinq dernières années.', '« La récolte, elle est déjà dans la graine. »'),
+  root => rayons(root, 'Mentor à HEC et à Polytechnique.', '« Tout est appris. Rien n’est universel. »'),
+  root => rayons(root, 'Classé au Choiseul 100.', '« D.ieu ne décide pas qui réussit. Ce sont ses lois qui décident. »'),
+  root => rayons(root, '« Un miracle, ça change ta situation une fois.', 'Un principe, ça change ta vie pour de bon. »'),
+  root => { // les deux rayons s'ouvrent : un seul homme
+    const R = rayons(root, 'Personne ne parle', 'de D.ieu…', { lmax: 80, rmax: 92 });
+    const ph = photo(root, 'rue', 'inset:0;background-position:50% 25%;z-index:0');
+    root.style.background = '#000'; [R.Lh, R.Rh, R.seam].forEach(n => n.style.zIndex = 2);
+    const grad = el('div', { class: 'abs', style: 'inset:0;background:linear-gradient(180deg,rgba(0,7,46,0) 30%,rgba(0,7,46,.85) 72%,#00072E 92%);z-index:1' }, root);
+    const tb = textBlock(root, '« Personne ne parle de D.ieu avec un costume de patron. »', { x: 100, y: 820, w: 880, h: 380, max: 104, min: 60, t0: 3.4, color: '#fff', valign: 'bottom', key: 'costume de patron' });
+    tb.q.style.zIndex = 3;
+    const ch = chrome(root, { color: '#fff' }); root.querySelectorAll('.name,.foot').forEach(n => n.style.zIndex = 3);
+    return { dur: Math.max(7, tb.under + 2), set: t => { R.set(t); const e = easeInOut(prog(t, 2.2, 3.3)); R.Lh.style.transform += ` translateX(${-e * 100}%)`; R.Rh.style.transform += ` translateX(${e * 100}%)`; R.seam.style.opacity *= 1 - e; ph.style.transform = `scale(${lerp(1.15, 1.02, easeOut(prog(t, 2.2, 7)))})`; grad.style.opacity = easeOut(prog(t, 2.8, 3.6)); tb.set(t); ch(t > 2.8 ? t - 2.8 : -1, tb.under - 2.8); } };
+  },
+  root => endSlide(root, { head: 'David Brami tient les deux bouts,', sub: 'parce qu’il a vécu les deux.' }),
+];
+
+const DECKS = [
+  { nom: 'On m’a menti !', slides: D1 },
+  { nom: 'La courbe', slides: D2 },
+  { nom: 'Le signal', slides: D3 },
+  { nom: 'Les deux rayons', slides: D4 },
+];
+window.DECK_SIZES = DECKS.map(d => d.slides.length);
+
+/* ---------- moteur ---------- */
+const stage = document.getElementById('stage');
+let built = {};
+function slideObj(ci, si) {
+  const key = ci + '-' + si; if (built[key]) return built[key];
+  const root = el('div', { class: 'slide' }, stage); root.style.display = 'block';
+  const o = DECKS[ci].slides[si](root); o.root = root; root.style.display = 'none'; built[key] = o; return o;
+}
+const params = new URLSearchParams(location.search), RENDER = params.has('c');
+let ci = RENDER ? +params.get('c') - 1 : 0, si = RENDER ? +params.get('s') - 1 : 0, start = performance.now(), cur = null;
+function show() {
+  Object.values(built).forEach(o => o.root.style.display = 'none');
+  cur = slideObj(ci, si); cur.root.style.display = 'block'; cur.set(0); start = performance.now(); window.DURATION = cur.dur;
+  if (!RENDER) {
+    [...document.getElementById('tabs').children].forEach((b, k) => b.classList.toggle('on', k === ci));
+    const dots = document.getElementById('dots'); dots.innerHTML = '';
+    DECKS[ci].slides.forEach((_, k) => { const d = el('i', {}, dots); if (k === si) d.className = 'on'; d.onclick = () => { si = k; show(); }; });
+    document.getElementById('label').textContent = `${DECKS[ci].nom} · ${si + 1} / ${DECKS[ci].slides.length}`;
+  }
+}
+window.setTime = t => cur && cur.set(t);
+window.READY = false;
+Promise.all([...document.fonts].map(f => f.load().catch(() => {}))).then(() => document.fonts.ready).then(() => {
+  if (RENDER) { document.body.classList.add('render'); show(); window.READY = true; return; }
+  const tabs = document.getElementById('tabs');
+  DECKS.forEach((d, k) => { const b = el('button', { text: `${k + 1} · ${d.nom}` }, tabs); b.onclick = () => { ci = k; si = 0; show(); }; });
+  const vp = document.getElementById('viewport');
+  const fit = () => { const s = Math.min(innerWidth * .94 / W, (innerHeight - 170) / H); vp.style.width = W * s + 'px'; vp.style.height = H * s + 'px'; stage.style.transform = `scale(${s})`; };
+  addEventListener('resize', fit); fit();
+  const go = k => { const n = DECKS[ci].slides.length; si = (si + k + n) % n; show(); };
+  document.getElementById('prev').onclick = () => go(-1); document.getElementById('next').onclick = () => go(1);
+  document.getElementById('replay').onclick = () => show();
+  addEventListener('keydown', e => { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); });
+  let sx = null; vp.addEventListener('pointerdown', e => sx = e.clientX); addEventListener('pointerup', e => { if (sx !== null && Math.abs(e.clientX - sx) > 40) go(e.clientX < sx ? 1 : -1); sx = null; });
+  show(); window.READY = true;
+  const loop = () => { const t = ((performance.now() - start) / 1000) % (cur.dur + .8); cur.set(Math.min(t, cur.dur)); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+});
+}
+</script>
+</body>
+</html>
