@@ -9,7 +9,7 @@
 @font-face { font-family: 'EB Garamond'; font-style: italic; font-weight: 400 800; src: url(__FONT_GARAMOND_IT__); }
 @font-face { font-family: 'Inter'; font-weight: 600; src: url(__FONT_INTER__); }
 @font-face { font-family: 'DM Mono'; font-weight: 500; src: url(__FONT_MONO__); }
-:root { --blue:#002091; --ink:#0A1D8C; --grey:#D6D8E5; --white:#F7F6FB; --night:#00072E; --muted:#8E92AE; }
+:root { --blue:#1B2755; --ink:#1B2755; --grey:#D6D8E5; --white:#F7F6FB; --night:#10183A; --muted:#8E92AE; --gold:#E8CE8C; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { background: #1E1E22; height: 100%; overflow: hidden; font-family: 'EB Garamond', Georgia, serif; }
 #app { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
@@ -91,7 +91,7 @@ function textBlock(root, text, o) {
       const R = rg.getBoundingClientRect(), N = w.n.getBoundingClientRect(), ratio = w.n.offsetWidth / N.width;
       const s = sv('svg', { class: 'ul', viewBox: '0 0 100 10', preserveAspectRatio: 'none' }, w.n);
       s.style.left = ((R.left - N.left) * ratio - 4) + 'px'; s.style.width = (R.width * ratio + 8) + 'px';
-      sv('path', { d: 'M2 6 Q 30 1.5, 55 5 T 98 4', fill: 'none', stroke: o.keyColor || 'currentColor', 'stroke-width': 7, 'stroke-linecap': 'round', 'vector-effect': 'non-scaling-stroke' }, s);
+      sv('path', { d: 'M2 6 Q 30 1.5, 55 5 T 98 4', fill: 'none', stroke: o.keyColor || (o.color === '#fff' ? '#E8CE8C' : 'currentColor'), 'stroke-width': 7, 'stroke-linecap': 'round', 'vector-effect': 'non-scaling-stroke' }, s);
       return { s, t: end + .1 + j * .28 };
     }); }
   const set = t => {
@@ -112,7 +112,7 @@ function book(root, x, y, w, o = {}) {
   const h = w * 889 / 620;
   const wrap = el('div', { class: 'abs', style: `left:${x}px;top:${y}px;width:${w}px;height:${h}px;perspective:1600px` }, root);
   const b = el('div', { style: `position:relative;width:${w}px;height:${h}px;transform-style:preserve-3d` }, wrap);
-  el('div', { style: `position:absolute;inset:0;background:url(${IMG.couverture || ''}) center/cover;border-radius:2px 5px 5px 2px;box-shadow:${o.dark ? '0 40px 80px rgba(0,0,0,.6)' : '0 40px 70px rgba(0,16,94,.35)'}` }, b);
+  el('div', { style: `position:absolute;inset:0;background:url(${IMG.couverture || ''}) center/cover;border-radius:2px 5px 5px 2px;box-shadow:${o.dark ? '0 40px 80px rgba(0,0,0,.6)' : '0 40px 70px rgba(27,39,85,.35)'}` }, b);
   el('div', { style: `position:absolute;left:0;top:0;bottom:0;width:${w * .045}px;background:linear-gradient(90deg,rgba(0,0,0,.25),rgba(255,255,255,.18),rgba(0,0,0,0))` }, b);
   const shine = el('div', { style: `position:absolute;inset:0;overflow:hidden;border-radius:2px 5px 5px 2px` }, b);
   const sw = el('div', { style: `position:absolute;top:-10%;height:120%;width:35%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.45),rgba(255,255,255,0));transform:skewX(-14deg)` }, shine);
@@ -126,7 +126,7 @@ function book(root, x, y, w, o = {}) {
 function rdv(root, x, y, w, o = {}) {
   const box = el('div', { class: 'abs', style: `left:${x}px;top:${y}px;width:${w}px` }, root);
   const rows = RDV.map(([d, ev, det]) => {
-    const r = el('div', { style: `display:grid;grid-template-columns:${o.col || 230}px 1fr;align-items:baseline;padding:18px 0;border-top:2px solid ${o.dark ? 'rgba(255,255,255,.25)' : 'rgba(10,29,140,.25)'}` }, box);
+    const r = el('div', { style: `display:grid;grid-template-columns:${o.col || 230}px 1fr;align-items:baseline;padding:18px 0;border-top:2px solid ${o.dark ? 'rgba(255,255,255,.25)' : 'rgba(27,39,85,.25)'}` }, box);
     el('div', { class: 'sans', style: 'font-size:26px;letter-spacing:.08em', text: d }, r);
     const b = el('div', {}, r); el('div', { style: 'font-size:40px;font-weight:600;line-height:1.05', text: ev }, b); el('div', { style: 'font-size:28px;font-style:italic;opacity:.75;margin-top:4px', text: det }, b);
     return r;
@@ -166,7 +166,7 @@ const D1 = [
   root => { // 1. le choc
     root.className = 'slide night';
     const ph = photo(root, 'nb', 'inset:0;background-position:50% 18%;');
-    el('div', { class: 'abs', style: 'inset:0;background:linear-gradient(180deg,rgba(0,7,46,0) 35%,rgba(0,7,46,.75) 62%,#00072E 88%)' }, root);
+    el('div', { class: 'abs', style: 'inset:0;background:linear-gradient(180deg,rgba(16,24,58,0) 35%,rgba(16,24,58,.75) 62%,#10183A 88%)' }, root);
     const ch = chrome(root, { color: '#fff' });
     const tb = textBlock(root, '« On m’a menti ! »', { x: 100, y: 860, w: 880, h: 330, max: 190, min: 120, t0: .9, key: 'menti', color: '#fff', valign: 'bottom', lineStep: .25 });
     const dur = 5.5;
@@ -179,8 +179,8 @@ const D1 = [
     const ph = photo(fr, 'rue', 'inset:0;background-position:50% 22%;');
     const glass = el('div', { class: 'abs', style: 'top:-20%;height:140%;width:30%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0));transform:skewX(-18deg)' }, fr);
     const svg = sv('svg', { class: 'abs', style: 'left:102px;top:190px;overflow:visible', width: 876, height: 660 }, root);
-    const bd = sv('rect', { x: 2, y: 2, width: 872, height: 656, rx: 8, fill: 'none', stroke: '#0A1D8C', 'stroke-width': 4, pathLength: 1, 'stroke-dasharray': 1 }, svg);
-    const tag = el('div', { class: 'caps abs', style: 'left:112px;top:880px;font-size:20px;color:#59609A', text: 'La vitrine' }, root);
+    const bd = sv('rect', { x: 2, y: 2, width: 872, height: 656, rx: 8, fill: 'none', stroke: '#1B2755', 'stroke-width': 4, pathLength: 1, 'stroke-dasharray': 1 }, svg);
+    const tag = el('div', { class: 'caps abs', style: 'left:112px;top:880px;font-size:20px;color:#6A7096', text: 'La vitrine' }, root);
     const tb = textBlock(root, 'Sur le papier, c’est le gendre idéal du business français.', { x: 112, y: 930, w: 856, h: 270, max: 92, min: 60, t0: 1.4, key: 'gendre idéal' });
     const dur = 6;
     return { dur, set: t => { bd.setAttribute('stroke-dashoffset', 1 - easeInOut(prog(t, .1, 1.1))); const e = easeOut(prog(t, .7, 1.6)); fr.style.clipPath = `inset(${(1 - e) * 50}% 0 ${(1 - e) * 50}% 0)`; ph.style.transform = `scale(${lerp(1.15, 1.03, easeOut(prog(t, .7, dur)))})`; glass.style.left = lerp(-50, 130, easeInOut(prog(t, 1.8, 2.8))) + '%'; fade(tag, easeOut(prog(t, 1.1, 1.5)), 10); tb.set(t); ch(t, tb.under); } };
@@ -197,10 +197,10 @@ const D1 = [
   root => { // 4. les titres, la vitrine impeccable
     root.className = 'slide';
     const ch = chrome(root);
-    const items = ['Mentor à HEC et à Polytechnique.', 'Classé au Choiseul 100, le palmarès des jeunes dirigeants qui feront l’économie de demain.'];
+    const items = ['Mentor à HEC et à Polytechnique.', 'Classé au Choiseul 100, le palmarès des jeunes dirigeants qui feront l’économie de demain.', 'Classé au Challenges 100.'];
     let y = 220; const rows = items.map((s, i) => {
       const chk = sv('svg', { class: 'abs', style: `left:112px;top:${y + 14}px`, width: 44, height: 44 }, root);
-      const p = sv('path', { d: 'M6 23 L 18 35 L 38 9', fill: 'none', stroke: '#0A1D8C', 'stroke-width': 5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', pathLength: 1, 'stroke-dasharray': 1 }, chk);
+      const p = sv('path', { d: 'M6 23 L 18 35 L 38 9', fill: 'none', stroke: '#1B2755', 'stroke-width': 5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', pathLength: 1, 'stroke-dasharray': 1 }, chk);
       const tb = textBlock(root, s, { x: 180, y, w: 788, h: 260, max: 58, min: 42, t0: .4 + i * 1.3, valign: 'top' });
       y += tb.q.scrollHeight + 50; return { p, tb };
     });
@@ -214,7 +214,7 @@ const D1 = [
     root.className = 'slide blue';
     const stage = el('div', { class: 'abs', style: 'left:0;top:470px;width:1080px;height:880px;overflow:hidden' }, root);
     const ph = photo(stage, 'nb', 'left:0;top:-140px;width:1080px;height:1500px;background-position:50% 10%;filter:brightness(.85)');
-    const cur = (side) => el('div', { class: 'abs', style: `top:0;bottom:0;${side}:0;width:50%;background:repeating-linear-gradient(90deg,#001470 0,#0A2BA0 36px,#00105E 72px);box-shadow:${side === 'left' ? '20px' : '-20px'} 0 40px rgba(0,0,0,.45)` }, stage);
+    const cur = (side) => el('div', { class: 'abs', style: `top:0;bottom:0;${side}:0;width:50%;background:repeating-linear-gradient(90deg,#222F66 0,#2E3C78 36px,#141D45 72px);box-shadow:${side === 'left' ? '20px' : '-20px'} 0 40px rgba(0,0,0,.45)` }, stage);
     const L = cur('left'), R = cur('right');
     const ch = chrome(root, { color: '#fff', foot: false });
     const tb = textBlock(root, 'La vraie histoire se joue en coulisses…', { x: 112, y: 180, w: 856, h: 260, max: 96, min: 60, t0: .4, color: '#fff' });
@@ -235,7 +235,7 @@ const D1 = [
     const tb = textBlock(root, 'Un parcours parfait sous toutes ses coutures qui, avec les années, finit par l’étouffer.', { x: 170, y: 300, w: 740, h: 760, max: 92, min: 56, t0: .5, key: 'l’étouffer' });
     const r = tb.q.getBoundingClientRect(), st = document.getElementById('stage').getBoundingClientRect(), k = 1080 / st.width;
     const box = { x: (r.left - st.left) * k - 50, y: (r.top - st.top) * k - 40, w: r.width * k + 100, h: tb.q.scrollHeight + 80 };
-    const fr = el('div', { class: 'abs', style: 'border:6px solid #0A1D8C' }, root);
+    const fr = el('div', { class: 'abs', style: 'border:6px solid #1B2755' }, root);
     const dur = Math.max(6.5, tb.under + 2);
     return { dur, set: t => { tb.set(t); const e = easeInOut(prog(t, .2, tb.under + .6)); fr.style.left = lerp(30, box.x, e) + 'px'; fr.style.top = lerp(30, box.y, e) + 'px'; fr.style.width = lerp(1020, box.w, e) + 'px'; fr.style.height = lerp(1290, box.h, e) + 'px'; fr.style.borderWidth = lerp(3, 10, e) + 'px'; tb.q.style.letterSpacing = lerp(.01, -.025, e) + 'em'; ch(t, tb.under); } };
   },
@@ -259,7 +259,7 @@ const D1 = [
     return { dur, set: t => {
       tb.set(t);
       const off = t > T && !(t > T + .08 && t < T + .15);
-      root.style.background = off ? '#00072E' : '#F7F6FB'; root.style.color = off ? '#fff' : '#0A1D8C';
+      root.style.background = off ? '#10183A' : '#F7F6FB'; root.style.color = off ? '#fff' : '#1B2755';
       const dim = easeOut(prog(t, T + .4, T + 1.4));
       tb.words.forEach(w => { if (!last.includes(w) && t > T) w.inner.style.opacity = lerp(1, .28, dim); });
       last.forEach(w => { w.inner.style.textShadow = t > T ? `0 0 ${30 * dim}px rgba(255,255,255,${.6 * dim})` : ''; });
@@ -285,29 +285,29 @@ const BLOCKS = [
   [6, '« Je ne savais pas qu’on pouvait descendre aussi bas dans une vie. »', { y: 200, h: 600, color: '#fff' }],
   [7, '« À 42 ans, je me suis enfin donné le droit. »', { y: 200, h: 420 }],
 ];
-const LABELS = [[620, 'élevé en ZEP'], [1250, 'les marchés forains très jeune'], [1750, 'pour s’en sortir'], [2260, 'Cofondateur de Point de Vente'], [2600, 'plus d’une centaine de collaborateurs'], [3700, 'Mentor à HEC et à Polytechnique'], [4400, 'Classé au Choiseul 100'], [4790, 'La vitrine est donc impeccable.'], [5560, 'le silence'], [5880, 'la solitude'], [6200, 'l’épuisement'], [6880, 'Il allait falloir déprogrammer.']];
+const LABELS = [[620, 'élevé en ZEP'], [1250, 'les marchés forains très jeune'], [1750, 'pour s’en sortir'], [2260, 'Cofondateur de Point de Vente'], [2600, 'plus d’une centaine de collaborateurs'], [3700, 'Mentor à HEC et à Polytechnique'], [4060, 'Classé au Choiseul 100'], [4420, 'Classé au Challenges 100'], [4900, 'La vitrine est donc impeccable.'], [5560, 'le silence'], [5880, 'la solitude'], [6200, 'l’épuisement'], [6880, 'Il allait falloir déprogrammer.']];
 function smooth(P) { let d = `M${P[0][0]} ${P[0][1]}`; for (let i = 0; i < P.length - 1; i++) { const p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || p2; d += ` C ${p1[0] + (p2[0] - p0[0]) / 6} ${p1[1] + (p2[1] - p0[1]) / 6}, ${p2[0] - (p3[0] - p1[0]) / 6} ${p2[1] - (p3[1] - p1[1]) / 6}, ${p2[0]} ${p2[1]}`; } return d; }
 const isDark = x => x > DARK[0] && x < DARK[1];
 const D2 = [...Array(PANO)].map((_, si) => root => {
   root.className = 'slide';
-  const pano = el('div', { class: 'abs', style: `left:0;top:0;width:${PW}px;height:${H}px;transform:translateX(${-si * W}px);background:linear-gradient(90deg,#EEF0F6 0,#F7F6FB 4700px,#001470 ${DARK[0] + 200}px,#00072E 6300px,#001470 ${DARK[1] - 250}px,#F7F6FB ${DARK[1] + 450}px,#D6D8E5 ${PW}px)` }, root);
+  const pano = el('div', { class: 'abs', style: `left:0;top:0;width:${PW}px;height:${H}px;transform:translateX(${-si * W}px);background:linear-gradient(90deg,#EEF0F6 0,#F7F6FB 4700px,#222F66 ${DARK[0] + 200}px,#10183A 6300px,#222F66 ${DARK[1] - 250}px,#F7F6FB ${DARK[1] + 450}px,#D6D8E5 ${PW}px)` }, root);
   const svg = sv('svg', { width: PW, height: H, viewBox: `0 0 ${PW} ${H}`, style: 'position:absolute;left:0;top:0;overflow:visible' }, pano);
   const defs = sv('defs', {}, svg), d = smooth(CURVE);
   const cp = sv('clipPath', { id: 'rv' + si }, defs), cr = sv('rect', { x: -100, y: -200, width: 0, height: H + 400 }, cp);
   const zl = sv('clipPath', { id: 'zl' + si }, defs); sv('rect', { x: -100, y: -200, width: DARK[0] + 100, height: H + 400 }, zl); sv('rect', { x: DARK[1], y: -200, width: PW, height: H + 400 }, zl);
   const zd = sv('clipPath', { id: 'zd' + si }, defs); sv('rect', { x: DARK[0], y: -200, width: DARK[1] - DARK[0], height: H + 400 }, zd);
   const g = sv('g', { 'clip-path': `url(#rv${si})` }, svg);
-  sv('path', { d, fill: 'none', stroke: '#0A1D8C', 'stroke-width': 7, 'stroke-linecap': 'round', 'clip-path': `url(#zl${si})` }, g);
+  sv('path', { d, fill: 'none', stroke: '#1B2755', 'stroke-width': 7, 'stroke-linecap': 'round', 'clip-path': `url(#zl${si})` }, g);
   sv('path', { d, fill: 'none', stroke: '#FFFFFF', 'stroke-width': 7, 'stroke-linecap': 'round', 'clip-path': `url(#zd${si})` }, g);
   const probe = sv('path', { d, fill: 'none', stroke: 'none' }, svg), L = probe.getTotalLength(), yAt = [];
   for (let l = 0; l <= L; l += 6) { const p = probe.getPointAtLength(l); yAt.push([p.x, p.y]); }
   const Y = x => { let best = yAt[0]; for (const p of yAt) if (Math.abs(p[0] - x) < Math.abs(best[0] - x)) best = p; return best[1]; };
-  const head = sv('circle', { r: 13, fill: '#0A1D8C' }, svg);
-  const labels = LABELS.map(([x, txt]) => { const y = Y(x), c = isDark(x) ? '#fff' : '#0A1D8C';
+  const head = sv('circle', { r: 13, fill: '#1B2755' }, svg);
+  const labels = LABELS.map(([x, txt]) => { const y = Y(x), c = isDark(x) ? '#fff' : '#1B2755';
     const dot = sv('circle', { cx: x, cy: y, r: 10, fill: c, opacity: 0 }, svg);
     const lb = el('div', { class: 'abs', style: `left:${x - 6}px;top:${y - 96}px;font-style:italic;font-size:40px;white-space:nowrap;color:${c}`, text: txt }, pano);
     return { x, dot, lb }; });
-  const blocks = BLOCKS.map(([s, txt, o]) => ({ s, tb: textBlock(pano, txt, { x: s * W + 100, y: o.y, w: o.w || 860, h: o.h, max: 104, min: 54, t0: .5, color: o.color || '#0A1D8C', italic: o.italic, weight: o.weight, valign: 'top' }) }));
+  const blocks = BLOCKS.map(([s, txt, o]) => ({ s, tb: textBlock(pano, txt, { x: s * W + 100, y: o.y, w: o.w || 860, h: o.h, max: 104, min: 54, t0: .5, color: o.color || '#1B2755', italic: o.italic, weight: o.weight, valign: 'top' }) }));
   let extra = null;
   if (si === 0) { const n = el('div', { class: 'name', text: AUTEUR }, root); const sw = el('div', { class: 'abs caps', style: 'right:112px;top:118px;font-size:20px', text: 'Glisse →' }, root); extra = t => { fade(n, easeOut(prog(t, 0, .4)), 10); fade(sw, easeOut(prog(t, 2.5, 3)), 10); }; }
   if (si === PANO - 1) {
@@ -320,7 +320,7 @@ const D2 = [...Array(PANO)].map((_, si) => root => {
   const x0 = si * W, x1 = si === PANO - 1 ? 9300 : x0 + W, dur = si === PANO - 1 ? 7.5 : 6;
   return { dur, set: t => {
     const lx = x0 + (x1 - x0) * easeInOut(prog(t, .3, 3.4)); cr.setAttribute('width', lx + 100);
-    const hy = Y(Math.min(lx, 9150)); head.setAttribute('cx', Math.min(lx, 9150)); head.setAttribute('cy', hy); head.setAttribute('fill', isDark(lx) ? '#fff' : '#0A1D8C'); head.setAttribute('opacity', lx < 9150 ? 1 : 0);
+    const hy = Y(Math.min(lx, 9150)); head.setAttribute('cx', Math.min(lx, 9150)); head.setAttribute('cy', hy); head.setAttribute('fill', isDark(lx) ? '#fff' : '#1B2755'); head.setAttribute('opacity', lx < 9150 ? 1 : 0);
     labels.forEach(o => { const p = o.x < x0 ? 1 : easeOut(clamp((lx - o.x) / 140)); o.dot.setAttribute('opacity', p); o.lb.style.opacity = p; o.lb.style.transform = `translateY(${(1 - p) * 16}px)`; });
     blocks.forEach(b => b.tb.set(b.s < si ? 99 : b.s > si ? -1 : t));
     if (extra) extra(t);
@@ -334,7 +334,7 @@ const FREQ = [88.0, 89.6, 92.3, 94.7, 97.1, 99.8, 102.4, 104.9, 105.12];
 const fx = f => 112 + (f - 88) / 20 * 856;
 function radio(root, si, text, mode, o = {}) {
   root.className = 'slide night';
-  root.style.background = 'radial-gradient(80% 60% at 50% 40%, #001A8A 0%, #00072E 70%)';
+  root.style.background = 'radial-gradient(80% 60% at 50% 40%, #1B2755 0%, #10183A 70%)';
   const nz = noiseCanvas(root, .3);
   const name = el('div', { class: 'name', text: AUTEUR, style: 'color:#fff' }, root);
   const ro = el('div', { class: 'abs mono', style: 'right:112px;top:108px;color:#fff;font-size:34px;text-align:right' }, root);
@@ -345,8 +345,8 @@ function radio(root, si, text, mode, o = {}) {
   const FIVE = new Set([5, 13, 20, 28, 35]);
   for (let f = 88; f <= 108.01; f += .5) { const x = fx(f), maj = Math.abs(f % 4) < .01; sv('line', { x1: x, x2: x, y1: 1150, y2: maj ? 1110 : 1130, stroke: '#fff', 'stroke-width': maj ? 3 : 1.5, opacity: maj ? .8 : .4 }, svg); if (maj) { const tx = sv('text', { x, y: 1185, 'text-anchor': 'middle', fill: '#fff', opacity: .6, 'font-family': 'DM Mono', 'font-size': 20 }, svg); tx.textContent = f; } }
   sv('line', { x1: 112, x2: 968, y1: 1150, y2: 1150, stroke: '#fff', 'stroke-width': 2, opacity: .5 }, svg);
-  const needle = sv('line', { y1: 1085, y2: 1160, stroke: '#9DB0FF', 'stroke-width': 5, 'stroke-linecap': 'round' }, svg);
-  const glow = sv('circle', { cy: 1085, r: 9, fill: '#9DB0FF' }, svg);
+  const needle = sv('line', { y1: 1085, y2: 1160, stroke: '#E8CE8C', 'stroke-width': 5, 'stroke-linecap': 'round' }, svg);
+  const glow = sv('circle', { cy: 1085, r: 9, fill: '#E8CE8C' }, svg);
   const arr = el('div', { class: 'abs', style: 'right:112px;top:1240px;color:#fff;font-size:40px', text: '→' }, root);
   const foot = el('div', { class: 'abs', style: 'left:112px;top:1243px;color:#fff;opacity:.55;font-style:italic;font-size:30px', text: PIED }, root);
   const r = rng(si + 3), N = [...Array(300)].map(() => r() * 2 - 1);
@@ -398,7 +398,7 @@ const D3 = [
 function rayons(root, left, right, o = {}) {
   root.className = 'slide';
   const Lh = el('div', { class: 'abs', style: 'left:0;top:0;width:540px;height:1350px;background:#F7F6FB;color:#111' }, root);
-  const Rh = el('div', { class: 'abs', style: 'left:540px;top:0;width:540px;height:1350px;background:#002091;color:#fff' }, root);
+  const Rh = el('div', { class: 'abs', style: 'left:540px;top:0;width:540px;height:1350px;background:#1B2755;color:#fff' }, root);
   el('div', { class: 'caps abs', style: 'left:60px;top:118px;font-size:18px', text: 'Rayon business' }, Lh);
   el('div', { class: 'caps abs', style: 'left:50px;top:118px;font-size:18px', text: 'Rayon spiritualité' }, Rh);
   const tag = (p, n, dark) => { const t = el('div', { class: 'abs', style: `left:${dark ? 50 : 60}px;top:1195px;padding:12px 18px;border:2px solid ${dark ? '#fff' : '#111'};border-radius:4px;display:flex;gap:18px;align-items:center` }, p); el('span', { class: 'mono', style: 'font-size:18px', text: n }, t); return t; };
@@ -406,7 +406,7 @@ function rayons(root, left, right, o = {}) {
   el('div', { class: 'abs', style: 'left:0;right:0;top:1170px;height:6px;background:rgba(0,0,0,.12)' }, Lh); el('div', { class: 'abs', style: 'left:0;right:0;top:1170px;height:6px;background:rgba(255,255,255,.2)' }, Rh);
   const a = textBlock(Lh, left, { x: 60, y: 240, w: 420, h: 880, max: o.lmax || 64, min: 34, t0: .8, font: "'Inter', sans-serif", weight: 600, lh: 1.15, ls: '-.02em' });
   const b = textBlock(Rh, right, { x: 50, y: 240, w: 430, h: 880, max: o.rmax || 76, min: 38, t0: a.end + .2, color: '#fff' });
-  const seam = el('div', { class: 'abs', style: 'left:537px;top:0;width:6px;height:1350px;background:linear-gradient(180deg,#fff,#9DB0FF,#fff);box-shadow:0 0 30px #9DB0FF' }, root);
+  const seam = el('div', { class: 'abs', style: 'left:537px;top:0;width:6px;height:1350px;background:linear-gradient(180deg,#fff,#E8CE8C,#fff);box-shadow:0 0 30px #E8CE8C' }, root);
   const arr = el('div', { class: 'abs', style: 'right:60px;top:1215px;color:#fff;font-size:40px', text: '→' }, root);
   const end = b.end, dur = Math.max(6, end + 2.4);
   return { dur, Lh, Rh, seam, set: t => {
@@ -421,13 +421,13 @@ const D4 = [
   root => rayons(root, 'Cofondateur de Point de Vente.', '« Nous sommes des récepteurs. »'),
   root => rayons(root, 'Plus de 150 immeubles et hôtels vendus sur les cinq dernières années.', '« La récolte, elle est déjà dans la graine. »'),
   root => rayons(root, 'Mentor à HEC et à Polytechnique.', '« Tout est appris. Rien n’est universel. »'),
-  root => rayons(root, 'Classé au Choiseul 100.', '« D.ieu ne décide pas qui réussit. Ce sont ses lois qui décident. »'),
+  root => rayons(root, 'Classé au Choiseul 100 et au Challenges 100.', '« D.ieu ne décide pas qui réussit. Ce sont ses lois qui décident. »'),
   root => rayons(root, '« Un miracle, ça change ta situation une fois.', 'Un principe, ça change ta vie pour de bon. »'),
   root => { // les deux rayons s'ouvrent : un seul homme
     const R = rayons(root, 'Personne ne parle', 'de D.ieu…', { lmax: 80, rmax: 92 });
     const ph = photo(root, 'rue', 'inset:0;background-position:50% 25%;z-index:0');
     root.style.background = '#000'; [R.Lh, R.Rh, R.seam].forEach(n => n.style.zIndex = 2);
-    const grad = el('div', { class: 'abs', style: 'inset:0;background:linear-gradient(180deg,rgba(0,7,46,0) 30%,rgba(0,7,46,.85) 72%,#00072E 92%);z-index:1' }, root);
+    const grad = el('div', { class: 'abs', style: 'inset:0;background:linear-gradient(180deg,rgba(16,24,58,0) 30%,rgba(16,24,58,.85) 72%,#10183A 92%);z-index:1' }, root);
     const tb = textBlock(root, '« Personne ne parle de D.ieu avec un costume de patron. »', { x: 100, y: 820, w: 880, h: 380, max: 104, min: 60, t0: 3.4, color: '#fff', valign: 'bottom', key: 'costume de patron' });
     tb.q.style.zIndex = 3;
     const ch = chrome(root, { color: '#fff' }); root.querySelectorAll('.name,.foot').forEach(n => n.style.zIndex = 3);
