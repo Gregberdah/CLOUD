@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ils nous observent : carrousels animés</title>
+<style>
+@font-face { font-family: 'EB Garamond'; font-style: normal; font-weight: 400 800; src: url(__FONT_GARAMOND__); }
+@font-face { font-family: 'EB Garamond'; font-style: italic; font-weight: 400 800; src: url(__FONT_GARAMOND_IT__); }
+@font-face { font-family: 'Inter'; font-weight: 600; src: url(__FONT_INTER__); }
+:root { --blue:#002091; --ink:#0A1D8C; --grey:#D6D8E5; --white:#F7F6FB; --muted:#8E92AE; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #1E1E22; height: 100%; overflow: hidden; font-family: 'EB Garamond', Georgia, serif; }
+
+#app { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+#tabs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+#tabs button, #ui button { background: #2A2A30; color: #EDEDF2; border: 1px solid #3A3A42; border-radius: 999px; height: 40px; padding: 0 18px; font: 500 16px 'EB Garamond', serif; cursor: pointer; }
+#tabs button.on { background: var(--blue); border-color: var(--blue); }
+#viewport { position: relative; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.5); touch-action: pan-y; }
+#stage { position: absolute; left: 0; top: 0; width: 1080px; height: 1350px; transform-origin: 0 0; }
+#ui { display: flex; align-items: center; gap: 12px; user-select: none; }
+#dots { display: flex; gap: 7px; }
+#dots i { width: 8px; height: 8px; border-radius: 50%; background: #44444C; cursor: pointer; }
+#dots i.on { background: #C9CCE0; }
+#label { font: italic 400 16px 'EB Garamond', serif; color: #A9ABBD; }
+body.render #app { display: block; }
+body.render #tabs, body.render #ui, body.render #label { display: none; }
+body.render #viewport { position: absolute; left: 0; top: 0; width: 1080px; height: 1350px; box-shadow: none; }
+
+.slide { position: absolute; inset: 0; overflow: hidden; color: var(--ink); }
+.slide.blue { background: var(--blue); color: #FFFFFF; }
+.slide.grey { background: var(--grey); }
+.slide.white { background: var(--white); }
+.slide svg.motif { position: absolute; inset: 0; width: 1080px; height: 1350px; }
+.name { position: absolute; left: 112px; top: 118px; font-size: 30px; font-weight: 500; letter-spacing: .32em; }
+.foot { position: absolute; left: 112px; right: 112px; top: 1240px; display: flex; justify-content: space-between; align-items: center; font-style: italic; font-size: 30px; color: var(--muted); }
+.blue .foot { color: rgba(255,255,255,.62); }
+.foot .arr { font-style: normal; font-size: 40px; color: var(--ink); }
+.blue .foot .arr { color: #fff; }
+.quote { position: absolute; left: 112px; right: 112px; font-weight: 600; text-wrap: pretty; line-height: 1.12; letter-spacing: -.005em; }
+.quote .w { display: inline-block; white-space: pre; will-change: transform, filter, opacity; }
+.caret { display: inline-block; width: .06em; height: .9em; margin-left: .03em; vertical-align: -.08em; background: currentColor; }
+
+/* Programme */
+.pg .hdr { position: absolute; left: 112px; right: 112px; top: 112px; display: flex; justify-content: space-between; align-items: center; }
+.pg .hdr .name { position: static; }
+.pg .ed { font: 600 22px 'Inter', sans-serif; letter-spacing: .28em; display: flex; align-items: center; gap: 12px; }
+.pg .ed svg { width: 24px; height: 22px; }
+.pg .cover { position: absolute; left: 112px; top: 250px; width: 250px; height: 340px; perspective: 1200px; }
+.pg .book { width: 250px; height: 340px; transform-style: preserve-3d; position: relative; }
+.pg .head { position: absolute; left: 420px; top: 262px; right: 100px; }
+.pg .kick { font-size: 24px; font-weight: 600; letter-spacing: .3em; color: #59609A; }
+.pg .ttl { font-size: 88px; font-weight: 600; line-height: .98; margin-top: 14px; }
+.pg .sub { font-style: italic; font-size: 32px; color: #4A5190; margin-top: 14px; line-height: 1.15; }
+.pg .rows { position: absolute; left: 112px; right: 112px; top: 650px; }
+.pg .row { position: relative; display: grid; grid-template-columns: 290px 1fr; padding: 22px 0 24px; }
+.pg .line { position: absolute; left: 0; right: 0; top: 0; height: 2px; background: #9DA2C6; transform-origin: 0 50%; }
+.pg .row .day { font: 600 18px 'Inter', sans-serif; letter-spacing: .24em; color: #59609A; }
+.pg .row .dt { font: 600 76px/1 'Inter', sans-serif; letter-spacing: -.02em; margin-top: 8px; }
+.pg .row .dt small { font-size: 36px; letter-spacing: .02em; margin-left: 10px; }
+.pg .row .ev { font-size: 48px; font-weight: 600; line-height: 1.05; padding-top: 10px; }
+.pg .row .det { font-style: italic; font-size: 30px; color: #4A5190; margin-top: 8px; line-height: 1.2; }
+.pg .shops { position: absolute; left: 112px; right: 112px; top: 1238px; display: flex; justify-content: space-between; font: 600 30px 'Inter', sans-serif; letter-spacing: .02em; color: #2B3172; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="tabs"></div>
+  <div id="viewport"><div id="stage"></div></div>
+  <div id="ui"><button id="prev">&lsaquo;</button><div id="dots"></div><button id="next">&rsaquo;</button><button id="replay">Rejouer</button></div>
+  <div id="label"></div>
+</div>
+<script>
+{
+/* ============================================================
+   CONTENU : tes mots, tels quels. Fond : blue | grey | white.
+   motif : waves | tune | roots | count | song | type | sprout | path (optionnel)
+   ============================================================ */
+const AUTEUR = 'DAVID BRAMI', EDITEUR = 'REBEL EDITIONS';
+const PIED = 'Ils nous observent, arrêtons de leur mentir';
+const BG = ['blue', 'grey', 'white', 'grey', 'white', 'blue', 'grey', 'white', 'grey'];
+const CARROUSELS = [
+  { nom: 'Récepteurs', q: [
+    ['« Nous sommes des récepteurs. »', 'waves'],
+    ['« Je ne suis qu’un récepteur, avec un haut-parleur qui fonctionne bien. Un relais. »', 'waves'],
+    ['« Le signal est là. C’est moi qui suis mal réglé. »', 'tune'],
+    ['« On est tous venus avec un don. »'],
+    ['« Je n’ai rien de plus que vous. »'],
+    ['« Il n’y a pas de chef des neurones. »'],
+    ['« Les arbres se parlent depuis toujours. C’est juste nous qui étions sourds. »', 'roots'],
+    ['« On a voulu réduire la réalité à cinq sens pour ne pas se faire chier, et surtout pour qu’on ne pose pas trop de questions. »'],
+    ['« Tout est appris. Rien n’est universel. »'],
+  ]},
+  { nom: 'Silence', q: [
+    ['« Le silence n’est pas une absence de réponse. C’est une réponse qu’on n’a pas encore la capacité d’entendre. »'],
+    ['« Le silence du burn-out t’offre une chose rare. Une chose que tu as passé ta vie à fuir, à tuer, à remplir : du temps. »'],
+    ['« Mon cerveau, ce drogué de la productivité, avait passé 37 ans à étouffer le silence. »', 'count'],
+    ['« Si tu enlèves les silences dans une chanson, on ne perçoit que du bruit. »', 'song'],
+    ['« La voix n’est pas là pour vous faire plaisir. »'],
+    ['« L’étroitesse finira par s’élargir. Laissez le temps au temps. »'],
+    ['« Il y a des prières qu’on fait à genoux. Il y a des prières qu’on fait en pleurant. Il y a des prières qu’on fait sans y croire. »'],
+    ['« Mon seul conseil : prie, crois et attends. »'],
+    ['« La seule chose que D.ieu te demande, c’est d’avancer : les portes s’ouvriront et les chemins se créeront à mesure que tu avances. »', 'path'],
+  ]},
+  { nom: 'Burn-out', q: [
+    ['« Pour ceux qui ont eu la chance de faire un burn-out… »'],
+    ['« Le burn-out était une conséquence. La conséquence d’un mensonge groupé. Une Commedia dell’Arte grandeur nature. »'],
+    ['« Un script que je n’avais même pas lu, auquel je n’ai pas adhéré, mais qu’on m’a dit de répéter quand même. »'],
+    ['« Je ne savais pas qu’on pouvait descendre aussi bas dans une vie. »'],
+    ['« La seule façon pour qu’une personne n’essaye pas de s’évader de sa prison, c’est qu’elle ignore qu’elle y est. »'],
+    ['« Il n’allait pas falloir effacer. Il allait falloir déprogrammer. »', 'type'],
+    ['« Les antidépresseurs sont les nouvelles cigarettes. »'],
+    ['« À 42 ans, je me suis enfin donné le droit. »', 'count'],
+    ['« Tout ce que vous n’affronterez pas, vous y serez confrontés. Un jour. Sans préparation. »'],
+  ]},
+  { nom: 'D.ieu', q: [
+    ['« D.ieu ne décide pas qui réussit. Ce sont ses lois qui décident. »'],
+    ['« La récolte, elle est déjà dans la graine. »', 'sprout'],
+    ['« Un miracle, ça change ta situation une fois. Un principe, ça change ta vie pour de bon. »'],
+    ['« Ce que l’homme sème, il le récolte. »', 'sprout'],
+    ['« C’est D.ieu qui demande, pas moi. »'],
+    ['« Appelez-le chaise, table, IA, mur, soleil, dame nature. »'],
+    ['« Soit D.ieu est un vieux masochiste ravi de voir le malheur dans le monde, soit nous devons nous mettre de l’autre côté. »'],
+    ['« S’il n’y a pas d’adversité, c’est que D.ieu ne vous considère pas. »'],
+    ['« Aucun prophète, d’aucune religion, n’a eu une vie paisible. »'],
+  ]},
+];
+const PROGRAMME = {
+  kick: 'DÉCEMBRE 2026', titre: 'Le programme', sous: 'Trois rendez-vous autour du livre',
+  rows: [
+    ['SAMEDI', '5', 'DÉC.', 'Sortie du livre', ['En librairie et sur davidbrami.fr']],
+    ['DIMANCHE', '6', 'DÉC.', 'Dédicace', ['11h · Librairie Lamartine', '118 rue de la Pompe, Paris 16e']],
+    ['JEUDI', '10', 'DÉC.', 'Soirée de lancement', ['Le Royal Monceau · Paris']],
+  ],
+  shops: ['Fnac', 'Cultura', 'E.Leclerc', 'Amazon'],
+  cover: { surtitre: 'DAVID BRAMI', titre: 'Ils nous observent', sous: 'Arrêtons de leur mentir', image: '' /* data:image/jpeg;base64,... : la vraie couverture */ },
+};
+
+/* ---------- utilitaires : tout dépend de t ---------- */
+const W = 1080, H = 1350;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, p) => a + (b - a) * p;
+const easeOut = x => 1 - Math.pow(1 - clamp(x), 3);
+const easeInOut = x => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let x = Math.imul(seed ^ seed >>> 15, 1 | seed); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
+const el = (tag, attrs = {}, parent) => { const n = document.createElement(tag); for (const k in attrs) { if (k === 'style') n.style.cssText = attrs[k]; else if (k === 'text') n.textContent = attrs[k]; else if (k === 'class') n.className = attrs[k]; else n.setAttribute(k, attrs[k]); } if (parent) parent.appendChild(n); return n; };
+const NS = 'http://www.w3.org/2000/svg';
+const sv = (tag, attrs = {}, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; };
+const fade = (n, p, dy = 0) => { n.style.opacity = p; n.style.transform = dy ? `translateY(${(1 - p) * dy}px)` : ''; };
+/* Espaces insécables français : « mot », mot :  */
+const typo = s => s.replace(/« /g, '« ').replace(/ »/g, ' »').replace(/ :/g, ' :').replace(/ \?/g, ' ?').replace(/ !/g, ' !');
+
+/* ---------- motifs (derrière le texte, discrets) ---------- */
+const MOTIFS = {
+  waves(svg, col, band) {           // ondes qui partent d'un point : le récepteur
+    const g = sv('g', { fill: 'none', stroke: col, 'stroke-width': 2.5 }, svg);
+    const cs = [...Array(7)].map(() => sv('circle', { cx: 930, cy: 1110, r: 0 }, g));
+    return t => cs.forEach((c, k) => { const r = ((t * 110 + k * 150) % 1050); c.setAttribute('r', r); c.setAttribute('opacity', .22 * (1 - r / 1050) * easeOut(prog(t, 0, 1))); });
+  },
+  tune(svg, col) {                  // signal brouillé qui se règle
+    const p = sv('path', { fill: 'none', stroke: col, 'stroke-width': 4, 'stroke-linecap': 'round', opacity: .5 }, svg);
+    const r = rng(11), noise = [...Array(200)].map(() => r() * 2 - 1);
+    return (t, info) => {
+      const a = 1 - easeInOut(prog(t, info.end - .6, info.end + 1.4)), y0 = 1130; let d = '';
+      for (let i = 0; i <= 160; i++) { const x = 112 + i * (856 / 160), ph = x / 856 * Math.PI * 6 - t * 3;
+        const y = y0 + Math.sin(ph) * 22 * (1 - a * .6) + noise[(i + Math.floor(t * 20) * 7) % 200] * 46 * a; d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1); }
+      p.setAttribute('d', d); p.style.opacity = .5 * easeOut(prog(t, 0, .8));
+    };
+  },
+  roots(svg, col) {                 // deux réseaux de racines qui se rejoignent
+    const r = rng(5), segs = [];
+    const grow = (x, y, a, len, depth, t0) => {
+      if (depth > 6 || len < 14) return;
+      const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len;
+      const p = sv('path', { d: `M${x} ${y} Q ${(x + x2) / 2 + (r() - .5) * 30} ${(y + y2) / 2 + (r() - .5) * 30} ${x2} ${y2}`, fill: 'none', stroke: col, 'stroke-width': Math.max(1.2, 6 - depth), 'stroke-linecap': 'round', pathLength: 1, 'stroke-dasharray': 1, opacity: .28 }, svg);
+      segs.push({ p, t0, t1: t0 + .45 });
+      const n = depth < 2 ? 2 : (r() < .7 ? 2 : 1);
+      for (let k = 0; k < n; k++) grow(x2, y2, a + (r() - .5) * 1.1 + (k ? .35 : -.35), len * (.72 + r() * .12), depth + 1, t0 + .4);
+    };
+    grow(130, 1350, -Math.PI / 2 + .55, 150, 0, .3); grow(950, 1350, -Math.PI / 2 - .55, 150, 0, .3);
+    grow(540, 1350, -Math.PI / 2, 110, 1, .9);
+    return t => segs.forEach(s => s.p.setAttribute('stroke-dashoffset', 1 - easeOut(prog(t, s.t0, s.t1))));
+  },
+  song(svg, col) {                  // une chanson : des barres, et des silences
+    const bars = [], n = 54, gaps = new Set([9, 10, 11, 23, 24, 37, 38, 39, 40, 47]);
+    for (let i = 0; i < n; i++) bars.push({ b: sv('rect', { x: 112 + i * (856 / n), width: 856 / n * .55, rx: 3, fill: col, opacity: .4 }, svg), gap: gaps.has(i), h: .35 + .65 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * .53)) });
+    return t => bars.forEach((o, i) => { const on = prog(t, .4 + i * .045, .7 + i * .045); const hh = o.gap ? 3 : 90 * o.h * (.7 + .3 * Math.sin(t * 6 + i)) * easeOut(on); o.b.setAttribute('y', 1150 - hh / 2); o.b.setAttribute('height', Math.max(3, hh)); o.b.setAttribute('opacity', (o.gap ? .2 : .4) * easeOut(on)); });
+  },
+  sprout(svg, col) {                // graine -> croissance
+    const d = 'M 112 1180 C 380 1180, 600 1160, 760 1080 S 940 940, 968 900';
+    const p = sv('path', { d, fill: 'none', stroke: col, 'stroke-width': 5, 'stroke-linecap': 'round', pathLength: 1, 'stroke-dasharray': 1, opacity: .45 }, svg);
+    const seed = sv('circle', { cx: 112, cy: 1180, r: 10, fill: col, opacity: .6 }, svg);
+    const tip = sv('circle', { r: 9, fill: col, opacity: 0 }, svg);
+    const L = p.getTotalLength();
+    return t => { const k = easeInOut(prog(t, .8, 4)); p.setAttribute('stroke-dashoffset', 1 - k); const q = p.getPointAtLength(L * k); tip.setAttribute('cx', q.x); tip.setAttribute('cy', q.y); tip.setAttribute('opacity', k > 0 ? .7 : 0); seed.setAttribute('r', 10 * easeOut(prog(t, .2, .6))); };
+  },
+  path(svg, col) {                  // le chemin se crée à mesure qu'on avance
+    const d = 'M 112 1190 C 260 1190, 300 1110, 440 1110 S 620 1180, 740 1150 S 900 1080, 968 1090';
+    const m = sv('mask', { id: 'pm' + Math.random().toString(36).slice(2) }, svg);
+    const mp = sv('path', { d, fill: 'none', stroke: '#fff', 'stroke-width': 16, pathLength: 1, 'stroke-dasharray': 1 }, m);
+    sv('path', { d, fill: 'none', stroke: col, 'stroke-width': 5, 'stroke-dasharray': '2 16', 'stroke-linecap': 'round', opacity: .6, mask: `url(#${m.id})` }, svg);
+    const dot = sv('circle', { r: 11, fill: col, opacity: 0 }, svg);
+    const L = mp.getTotalLength();
+    return (t, info) => { const k = easeInOut(prog(t, .6, info.end + .6)); mp.setAttribute('stroke-dashoffset', 1 - k); const q = mp.getPointAtLength(L * k); dot.setAttribute('cx', q.x); dot.setAttribute('cy', q.y); dot.setAttribute('opacity', k > 0 ? .8 : 0); };
+  },
+};
+
+/* ---------- slide citation ---------- */
+function quoteSlide(root, text, bg, motif, idx) {
+  root.className = 'slide ' + bg;
+  const ink = bg === 'blue' ? '#FFFFFF' : '#0A1D8C';
+  const svg = sv('svg', { class: 'motif', viewBox: `0 0 ${W} ${H}` }, root);
+  const name = el('div', { class: 'name', text: AUTEUR }, root);
+  const foot = el('div', { class: 'foot' }, root);
+  el('span', { text: PIED }, foot); const arr = el('span', { class: 'arr', text: '→' }, foot);
+  const q = el('div', { class: 'quote' }, root);
+  // mots
+  const raw = typo(text).split(' ');
+  const words = raw.map((w, i) => { const n = el('span', { class: 'w', text: w }, q); if (i < raw.length - 1) q.appendChild(document.createTextNode(' ')); return { n, w }; });
+  // ajustement de la taille : la plus grande qui tient dans la zone
+  const top = 250, bottom = motif && motif !== 'count' && motif !== 'type' ? 1050 : 1170;
+  let size = 150; q.style.fontSize = size + 'px';
+  while ((q.scrollHeight > bottom - top || q.scrollWidth > 856) && size > 60) { size -= 2; q.style.fontSize = size + 'px'; }
+  q.style.top = (top + (bottom - top - q.scrollHeight) / 2) + 'px';
+  // rythme de lecture
+  const n = words.length, step = n <= 8 ? .27 : n <= 16 ? .19 : .14;
+  let tt = .55; words.forEach(o => { o.t = tt; tt += step + (/[.,:…»]$/.test(o.w) ? step * .9 : 0); });
+  const info = { end: tt };
+  // compteur (37 ans, 42 ans) : le nombre monte pendant qu'il apparaît
+  const cw = motif === 'count' ? words.find(o => /\d/.test(o.w)) : null;
+  const target = cw ? parseInt(cw.w.replace(/\D/g, '')) : 0;
+  // frappe (déprogrammer) : lettres une par une + curseur
+  const tw = motif === 'type' ? words[words.length - 1] : null, caret = tw ? el('span', { class: 'caret' }) : null;
+  const drawMotif = MOTIFS[motif] ? MOTIFS[motif](svg, ink, [top, bottom]) : null;
+  const dur = Math.max(5.5, info.end + (cw ? 3 : 2.4));
+  const set = t => {
+    fade(name, easeOut(prog(t, 0, .4)), 10); fade(foot, easeOut(prog(t, .1, .5)), 10);
+    words.forEach(o => {
+      if (o === tw) return;
+      const p = easeOut(prog(t, o.t, o.t + .38));
+      o.n.style.opacity = p; o.n.style.filter = p < 1 ? `blur(${(1 - p) * 14}px)` : ''; o.n.style.transform = `translateY(${(1 - p) * 22}px)`;
+    });
+    if (cw) { const k = 1 - Math.pow(1 - prog(t, cw.t, cw.t + 1.6), 3); cw.n.textContent = cw.w.replace(/\d+/, String(Math.round(target * k))); }
+    if (tw) {
+      const letters = [...tw.w], k = Math.floor(prog(t, tw.t, tw.t + letters.length * .085) * letters.length + .0001);
+      tw.n.style.opacity = t >= tw.t - .2 ? 1 : 0; tw.n.style.filter = ''; tw.n.style.transform = '';
+      tw.n.textContent = letters.slice(0, k).join(''); tw.n.appendChild(caret);
+      caret.style.opacity = (t > tw.t - .5) && (t < tw.t + letters.length * .085 + 1.2 ? 1 : Math.floor(t * 2.2) % 2 === 0) ? 1 : 0;
+    }
+    q.style.transform = `scale(${1 + .015 * easeInOut(prog(t, 0, dur))})`; q.style.transformOrigin = '0 50%';
+    const a = prog(t, info.end + .6, info.end + 1.6); arr.style.transform = `translateX(${Math.sin(a * Math.PI * 2) * 14 * (1 - a)}px)`;
+    if (drawMotif) drawMotif(t, info);
+  };
+  return { set, dur };
+}
+
+/* ---------- slide programme ---------- */
+function programmeSlide(root) {
+  root.className = 'slide grey pg';
+  const P = PROGRAMME, C = P.cover;
+  const hdr = el('div', { class: 'hdr' }, root);
+  el('div', { class: 'name', text: AUTEUR }, hdr);
+  const ed = el('div', { class: 'ed' }, hdr);
+  ed.innerHTML = '<svg viewBox="0 0 24 22"><path d="M2 2 H22 L12 20 Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>';
+  el('span', { text: EDITEUR }, ed);
+  // couverture qui se dessine
+  const cov = el('div', { class: 'cover' }, root), book = el('div', { class: 'book' }, cov);
+  book.innerHTML = `<svg viewBox="0 0 250 340" width="250" height="340" style="position:absolute;inset:0;overflow:visible">
+    <defs><clipPath id="cvr"><circle id="cvc" cx="125" cy="170" r="0"/></clipPath><linearGradient id="cvs" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><clipPath id="cvb"><rect width="250" height="340" rx="3"/></clipPath></defs>
+    <rect x="6" y="10" width="250" height="340" rx="3" fill="#0A1D8C" opacity="0" id="cvsh"/>
+    <g clip-path="url(#cvr)">
+      <rect width="250" height="340" rx="3" fill="#FFFFFF"/>
+      ${C.image ? `<image href="${C.image}" width="250" height="340" preserveAspectRatio="xMidYMid slice"/>` : `
+      <text x="22" y="34" font-family="EB Garamond" font-weight="600" font-size="9" letter-spacing="2.2" fill="#0A1D8C">${C.surtitre}</text>
+      <text x="125" y="96" text-anchor="middle" font-family="EB Garamond" font-weight="700" font-size="27" fill="#0A1D8C">${C.titre.split(' ').slice(0, 1).join(' ')}</text>
+      <text x="125" y="124" text-anchor="middle" font-family="EB Garamond" font-weight="700" font-size="27" fill="#0A1D8C">${C.titre.split(' ').slice(1).join(' ')}</text>
+      <text x="125" y="150" text-anchor="middle" font-family="EB Garamond" font-style="italic" font-size="16" fill="#3C4590">${C.sous}</text>
+      <rect x="0" y="180" width="250" height="160" fill="#D6D8E5"/>
+      <text x="125" y="266" text-anchor="middle" font-family="EB Garamond" font-style="italic" font-size="13" fill="#8E92AE">photo de couverture</text>`}
+    </g>
+    <g clip-path="url(#cvb)"><rect id="cvl" x="-160" y="-20" width="90" height="400" fill="url(#cvs)" transform="skewX(-16)"/></g>
+    <g fill="none" stroke="#0A1D8C" stroke-width="2.2" stroke-linecap="round">
+      <rect class="ln" x="1" y="1" width="248" height="338" rx="3" pathLength="1" stroke-dasharray="1"/>
+      <path class="ln" d="M14 1 V 339" pathLength="1" stroke-dasharray="1" opacity=".5"/>
+      <path class="ln" d="M60 92 H 190" pathLength="1" stroke-dasharray="1"/>
+      <path class="ln" d="M70 120 H 180" pathLength="1" stroke-dasharray="1"/>
+    </g></svg>`;
+  const lns = [...book.querySelectorAll('.ln')], cvc = book.querySelector('#cvc'), cvl = book.querySelector('#cvl'), cvsh = book.querySelector('#cvsh');
+  const head = el('div', { class: 'head' }, root);
+  const kick = el('div', { class: 'kick', text: P.kick }, head);
+  const ttl = el('div', { class: 'ttl', text: P.titre }, head);
+  const sub = el('div', { class: 'sub', text: P.sous }, head);
+  const rowsEl = el('div', { class: 'rows' }, root);
+  const rows = P.rows.map(([day, d, m, ev, det]) => {
+    const r = el('div', { class: 'row' }, rowsEl), line = el('div', { class: 'line' }, r);
+    const a = el('div', {}, r); el('div', { class: 'day', text: day }, a); const dt = el('div', { class: 'dt' }, a); dt.textContent = d; el('small', { text: m }, dt);
+    const b = el('div', {}, r); el('div', { class: 'ev', text: ev }, b); det.forEach(x => el('div', { class: 'det', text: x }, b));
+    return { r, line, a, b };
+  });
+  const endLine = el('div', { class: 'line', style: 'top:auto;bottom:-2px' }, rowsEl);
+  const shops = el('div', { class: 'shops' }, root); const sh = P.shops.map(s => el('span', { text: s }, shops));
+  const dur = 8;
+  const set = t => {
+    fade(hdr, easeOut(prog(t, 0, .4)), 10);
+    lns.forEach((n, i) => { n.setAttribute('stroke-dashoffset', 1 - easeInOut(prog(t, .2 + i * .15, 1.2 + i * .15))); n.style.opacity = 1 - easeOut(prog(t, 1.9, 2.4)); });
+    cvc.setAttribute('r', 230 * easeOut(prog(t, 1.4, 2.1)));
+    cvsh.setAttribute('opacity', .18 * easeOut(prog(t, 1.6, 2.2)));
+    const ry = t > 2 ? -10 * Math.sin((t - 2) * 1.6) * Math.exp(-(t - 2) * .5) : 0;
+    book.style.transform = `rotateY(${ry}deg)`;
+    cvl.setAttribute('x', lerp(-160, 330, easeInOut(prog(t, 2.4, 3.1))));
+    fade(kick, easeOut(prog(t, .5, .85)), 16); fade(ttl, easeOut(prog(t, .7, 1.1)), 22); fade(sub, easeOut(prog(t, .95, 1.3)), 16);
+    rows.forEach((o, i) => { const s = 2.2 + i * .75; o.line.style.transform = `scaleX(${easeInOut(prog(t, s - .3, s + .4))})`; fade(o.a, easeOut(prog(t, s, s + .4)), 18); fade(o.b, easeOut(prog(t, s + .12, s + .52)), 18); });
+    endLine.style.transform = `scaleX(${easeInOut(prog(t, 4.2, 4.9))})`; endLine.style.transformOrigin = '0 50%';
+    sh.forEach((s, i) => fade(s, easeOut(prog(t, 5 + i * .12, 5.4 + i * .12)), 12));
+  };
+  return { set, dur };
+}
+
+/* ---------- construction ---------- */
+const stage = document.getElementById('stage');
+const DECK = CARROUSELS.map((c, ci) => ({ nom: c.nom, slides: [...c.q.map(([txt, motif], i) => ({ kind: 'q', txt, motif, bg: BG[i] })), { kind: 'p' }] }));
+let built = {};
+function slideObj(ci, si) {
+  const key = ci + '-' + si; if (built[key]) return built[key];
+  const root = el('div', { class: 'slide' }, stage); root.style.display = 'none';
+  const s = DECK[ci].slides[si];
+  root.style.display = 'block';
+  const o = s.kind === 'q' ? quoteSlide(root, s.txt, s.bg, s.motif, si) : programmeSlide(root);
+  o.root = root; root.style.display = 'none'; built[key] = o; return o;
+}
+
+const params = new URLSearchParams(location.search), RENDER = params.has('c');
+let ci = RENDER ? +params.get('c') - 1 : 0, si = RENDER ? +params.get('s') - 1 : 0, start = performance.now(), cur = null;
+function show() {
+  Object.values(built).forEach(o => o.root.style.display = 'none');
+  cur = slideObj(ci, si); cur.root.style.display = 'block'; cur.set(0); start = performance.now();
+  window.DURATION = cur.dur;
+  if (!RENDER) {
+    [...document.getElementById('tabs').children].forEach((b, k) => b.classList.toggle('on', k === ci));
+    const dots = document.getElementById('dots'); dots.innerHTML = '';
+    DECK[ci].slides.forEach((_, k) => { const d = el('i', {}, dots); if (k === si) d.className = 'on'; d.onclick = () => { si = k; show(); }; });
+    document.getElementById('label').textContent = `Carrousel ${ci + 1} · ${DECK[ci].nom} · ${si + 1} / ${DECK[ci].slides.length}`;
+  }
+}
+window.setTime = t => cur && cur.set(t);
+window.READY = false;
+Promise.all([...document.fonts].map(f => f.load().catch(() => {}))).then(() => document.fonts.ready).then(() => {
+  if (RENDER) { document.body.classList.add('render'); built = {}; stage.innerHTML = ''; show(); window.READY = true; return; }
+  const tabs = document.getElementById('tabs');
+  DECK.forEach((d, k) => { const b = el('button', { text: `${k + 1} · ${d.nom}` }, tabs); b.onclick = () => { ci = k; si = 0; show(); }; });
+  const vp = document.getElementById('viewport');
+  const fit = () => { const s = Math.min(innerWidth * .94 / W, (innerHeight - 170) / H); vp.style.width = W * s + 'px'; vp.style.height = H * s + 'px'; stage.style.transform = `scale(${s})`; };
+  addEventListener('resize', fit); fit();
+  const go = k => { const n = DECK[ci].slides.length; si = (si + k + n) % n; show(); };
+  document.getElementById('prev').onclick = () => go(-1); document.getElementById('next').onclick = () => go(1);
+  document.getElementById('replay').onclick = () => show();
+  addEventListener('keydown', e => { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); });
+  let sx = null; vp.addEventListener('pointerdown', e => sx = e.clientX); addEventListener('pointerup', e => { if (sx !== null && Math.abs(e.clientX - sx) > 40) go(e.clientX < sx ? 1 : -1); sx = null; });
+  show(); window.READY = true;
+  const loop = () => { const t = ((performance.now() - start) / 1000) % (cur.dur + .8); cur.set(Math.min(t, cur.dur)); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+});
+}
+</script>
+</body>
+</html>
