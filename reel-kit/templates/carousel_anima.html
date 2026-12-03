@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carrousel livre : 8 animations</title>
+<style>
+/* Polices : chemins relatifs au kit. build_carousel.py les remplace par du base64 pour la version partageable. */
+@font-face { font-family: 'Instrument Serif'; font-style: italic; src: url(__FONT_SERIF__); }
+@font-face { font-family: 'Inter'; font-weight: 600; src: url(__FONT_INTER__); }
+@font-face { font-family: 'DM Mono'; font-weight: 500; src: url(__FONT_MONO__); }
+:root { --bg:#09090A; --text:#F5F5F4; --muted:#A3A3AB; --g1:#FFDDCC; --g2:#F6BDD8; --g3:#C9B9FF; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #050506; color: var(--text); font-family: 'Inter', system-ui, sans-serif; font-weight: 600; height: 100%; overflow: hidden; }
+.serif { font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; }
+.mono { font-family: 'DM Mono', ui-monospace, monospace; font-weight: 500; text-transform: uppercase; letter-spacing: .18em; }
+.grad { background: linear-gradient(100deg, var(--g1), var(--g2), var(--g3)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* Aperçu */
+#app { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+#viewport { position: relative; overflow: hidden; border-radius: 18px; box-shadow: 0 30px 80px rgba(0,0,0,.6); touch-action: pan-y; }
+#stage { position: absolute; left: 0; top: 0; width: 1080px; height: 1350px; transform-origin: 0 0; }
+#ui { display: flex; align-items: center; gap: 14px; user-select: none; }
+#ui button { background: #17171A; color: var(--text); border: 1px solid #2A2A30; border-radius: 999px; height: 40px; min-width: 40px; padding: 0 16px; font: 500 13px 'DM Mono', monospace; letter-spacing: .12em; cursor: pointer; }
+#ui button:hover { border-color: var(--g2); }
+#dots { display: flex; gap: 8px; }
+#dots i { width: 8px; height: 8px; border-radius: 50%; background: #333; cursor: pointer; }
+#dots i.on { background: var(--g2); }
+#label { font: 500 12px 'DM Mono', monospace; letter-spacing: .16em; color: var(--muted); text-transform: uppercase; min-width: 230px; text-align: center; }
+
+/* Rendu image par image (?slide=N) */
+body.render #app { display: block; }
+body.render #viewport { position: absolute; left: 0; top: 0; width: 1080px; height: 1350px; border-radius: 0; box-shadow: none; }
+body.render #ui { display: none; }
+
+.slide { position: absolute; inset: 0; overflow: hidden; display: none;
+  background: radial-gradient(120% 80% at 50% 110%, rgba(255,221,204,.10), transparent 60%), radial-gradient(90% 60% at 20% -10%, rgba(201,185,255,.07), transparent 60%), var(--bg); }
+.slide.on { display: block; }
+.slide canvas, .slide svg.full { position: absolute; left: 0; top: 0; width: 1080px; height: 1350px; }
+.abs { position: absolute; }
+.center-x { left: 0; right: 0; text-align: center; }
+.badge { position: absolute; top: 56px; right: 56px; padding: 10px 16px; border: 1px solid #3A3A40; border-radius: 999px; font-size: 18px; color: var(--muted); background: rgba(9,9,10,.6); }
+.num { position: absolute; top: 56px; left: 56px; font-size: 18px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="viewport"><div id="stage"></div></div>
+  <div id="ui">
+    <button id="prev" aria-label="Précédent">&lsaquo;</button>
+    <div id="dots"></div>
+    <button id="next" aria-label="Suivant">&rsaquo;</button>
+    <button id="replay">Rejouer</button>
+  </div>
+  <div id="label"></div>
+</div>
+<script>
+/* ============================================================
+   CONFIG : tout ce qui est entre crochets est à remplacer.
+   Les valeurs marquées EXEMPLE sont fictives : ne pas publier telles quelles.
+   ============================================================ */
+const CONFIG = {
+  titre: '[TITRE DU LIVRE]',
+  auteur: '[TON NOM]',
+  prix: '[PRIX]',
+  // 1. Globe : villes (EXEMPLE, où sont tes lecteurs ?)
+  villes: ['Paris', 'Lyon', 'Marseille', 'Bruxelles', 'Montréal'],
+  globeKey: 'Il arrive.',
+  // 2. Compteur (EXEMPLE)
+  compteurCible: 1000, compteurLabel: 'précommandes', compteurFin: 'Objectif atteint',
+  // 4. Texte cinétique : tes mots. Mot entre *étoiles* = mot clé (serif, dégradé).
+  phrase: ['Un texte imparfait', 'mais *vivant*', 'vaut mieux', 'qu’un texte propre', 'mais *mort.*'],
+  // 5. Graphique (EXEMPLE)
+  courbe: [40, 90, 160, 310, 520, 1000], courbeLabels: ['S1','S2','S3','S4','S5','S6'],
+  courbeFin: 'précommandes en 6 semaines',
+  // 6. Route
+  etapes: ['Brouillon', 'Réécriture', 'Impression', 'Chez toi'],
+  // 8. Avant / après : [texte, barré ?]
+  avant: [
+    [['Il faut savoir que, d’une certaine manière,', 1]],
+    [['un texte imparfait mais vivant', 0]],
+    [['vaut ', 0], ['toujours, au fond, ', 1], ['mieux', 0]],
+    [['qu’un texte propre', 0], [', lisse et parfait,', 1]],
+    [['mais ', 0], ['finalement ', 1], ['mort.', 0]],
+  ],
+  apres: ['Un texte imparfait', 'mais vivant', 'vaut mieux', 'qu’un texte propre', 'mais mort.'],
+};
+const DUR = 6;           // secondes par slide
+const W = 1080, H = 1350;
+
+/* ---------- utilitaires (tout dépend de t, aucun timer) ---------- */
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, p) => a + (b - a) * p;
+const easeOut = x => 1 - Math.pow(1 - clamp(x), 3);
+const easeIn = x => Math.pow(clamp(x), 3);
+const easeInOut = x => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let x = Math.imul(seed ^ seed >>> 15, 1 | seed); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
+const el = (tag, attrs = {}, parent) => { const n = document.createElement(tag); for (const k in attrs) { if (k === 'style') n.style.cssText = attrs[k]; else if (k === 'html') n.innerHTML = attrs[k]; else if (k === 'text') n.textContent = attrs[k]; else n.setAttribute(k, attrs[k]); } if (parent) parent.appendChild(n); return n; };
+const NS = 'http://www.w3.org/2000/svg';
+const sv = (tag, attrs = {}, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; };
+const fadeUp = (node, p, dy = 30, blur = 0) => { node.style.opacity = p; node.style.transform = `translateY(${(1 - p) * dy}px)`; node.style.filter = blur ? `blur(${(1 - p) * blur}px)` : ''; };
+const PAL = ['#FFDDCC', '#F6BDD8', '#C9B9FF'];
+const fr = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0');
+
+const SLIDES = [];
+function addSlide(name, badge, build) {
+  const root = el('div', { class: 'slide' }, document.getElementById('stage'));
+  el('div', { class: 'num mono', text: String(SLIDES.length + 1).padStart(2, '0') + ' / 08' }, root);
+  if (badge) el('div', { class: 'badge mono', text: 'Exemple · à valider' }, root);
+  SLIDES.push({ name, root, set: build(root) });
+}
+
+/* ============ 1. GLOBE ============ */
+addSlide('Globe qui tourne', true, root => {
+  const cv = el('canvas', { width: W, height: H }, root), c = cv.getContext('2d');
+  const key = el('div', { class: 'abs center-x serif grad', style: 'top:1040px;font-size:150px;line-height:1', text: CONFIG.globeKey }, root);
+  const sub = el('div', { class: 'abs center-x', style: 'top:1210px;font-size:40px;color:#F5F5F4', text: CONFIG.titre }, root);
+  const pts = [], N = 2600, ga = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < N; i++) {
+    const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), th = ga * i;
+    const lat = Math.asin(y), lon = th % (Math.PI * 2);
+    const land = Math.sin(3 * lat) * Math.cos(2 * lon) + .6 * Math.sin(5 * lon + 2 * lat) + .4 * Math.cos(4 * lat - 3 * lon);
+    pts.push([Math.cos(th) * r, y, Math.sin(th) * r, land > .12]);
+  }
+  const cx = 540, cy = 560, R = 300, tilt = .35;
+  const dirs = [[-1.1, -.5], [1.05, -.35], [-.9, .55], [1.1, .5], [.05, -1.1]];
+  return t => {
+    c.clearRect(0, 0, W, H);
+    const intro = easeOut(prog(t, 0, .8));
+    const a = t * .45, ca = Math.cos(a), sa = Math.sin(a), ct = Math.cos(tilt), st = Math.sin(tilt);
+    const rr = R * (.85 + .15 * intro);
+    // halo
+    const g = c.createRadialGradient(cx, cy, rr * .9, cx, cy, rr * 1.35);
+    g.addColorStop(0, 'rgba(246,189,216,0)'); g.addColorStop(.18, `rgba(246,189,216,${.38 * intro})`); g.addColorStop(.5, `rgba(201,185,255,${.12 * intro})`); g.addColorStop(1, 'rgba(201,185,255,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(cx, cy, rr * 1.35, 0, 7); c.fill();
+    c.fillStyle = '#09090A'; c.beginPath(); c.arc(cx, cy, rr * 1.0, 0, 7); c.fill();
+    for (const [x0, y0, z0, land] of pts) {
+      const x = x0 * ca + z0 * sa, z1 = -x0 * sa + z0 * ca;
+      const y = y0 * ct - z1 * st, z = y0 * st + z1 * ct;
+      if (z < -.05) continue;
+      const al = (land ? .35 + .65 * z : .06 + .1 * z) * intro;
+      c.fillStyle = `rgba(245,245,244,${al})`;
+      const s = land ? 2 + 1.8 * z : 1.3;
+      c.fillRect(cx + x * rr - s / 2, cy - y * rr - s / 2, s, s);
+    }
+    // cartes qui sortent du globe vers la caméra
+    const cards = CONFIG.villes.map((v, i) => ({ v, i, u: (t - (.7 + i * .8)) / 2.0 })).filter(o => o.u > 0 && o.u < 1).sort((p, q) => p.u - q.u);
+    for (const { v, i, u } of cards) {
+      const e = easeInOut(u), sc = .12 + 1.75 * e, [dx, dy] = dirs[i % dirs.length];
+      const x = cx + dx * 430 * easeIn(u * 1.1), y = cy + dy * 380 * easeIn(u * 1.1);
+      const al = clamp(u * 6) * (1 - clamp((u - .72) / .28));
+      const w = 250 * sc, h = 320 * sc;
+      c.save(); c.globalAlpha = al; c.translate(x, y); c.rotate(dx * .08 * e);
+      c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 40 * sc; c.shadowOffsetY = 18 * sc;
+      const cg = c.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2);
+      cg.addColorStop(0, PAL[i % 3]); cg.addColorStop(1, PAL[(i + 1) % 3]);
+      c.fillStyle = cg; c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, 26 * sc); c.fill();
+      c.shadowColor = 'transparent';
+      const dg = c.createLinearGradient(0, 0, 0, h / 2); dg.addColorStop(0, 'rgba(9,9,10,0)'); dg.addColorStop(1, 'rgba(9,9,10,.75)');
+      c.fillStyle = dg; c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, 26 * sc); c.fill();
+      c.fillStyle = 'rgba(9,9,10,.18)'; c.beginPath(); c.arc(0, -h * .12, w * .26, 0, 7); c.fill();
+      c.fillStyle = '#F5F5F4'; c.textAlign = 'center';
+      c.font = `italic ${54 * sc}px 'Instrument Serif'`; c.fillText(v, 0, h / 2 - 34 * sc);
+      c.restore();
+    }
+    fadeUp(key, easeOut(prog(t, 1.0, 1.35)), 40, 12);
+    fadeUp(sub, easeOut(prog(t, 1.3, 1.65)), 20);
+  };
+});
+
+/* ============ 2. COMPTEUR ============ */
+addSlide('Compteur', true, root => {
+  const cv = el('canvas', { width: W, height: H }, root), c = cv.getContext('2d');
+  const icon = el('div', { class: 'abs', style: 'left:440px;top:250px;width:200px;height:200px', html:
+    `<svg viewBox="0 0 200 200" width="200" height="200"><defs><linearGradient id="gb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFDDCC"/><stop offset=".5" stop-color="#F6BDD8"/><stop offset="1" stop-color="#C9B9FF"/></linearGradient></defs>
+     <rect x="10" y="10" width="180" height="180" rx="48" fill="url(#gb)"/>
+     <path d="M100 66 C 84 56, 62 54, 46 58 V 142 C 62 138, 84 140, 100 150 C 116 140, 138 138, 154 142 V 58 C 138 54, 116 56, 100 66 Z" fill="none" stroke="#09090A" stroke-width="8" stroke-linejoin="round"/>
+     <path d="M100 66 V 150" stroke="#09090A" stroke-width="8"/></svg>` }, root);
+  const handle = el('div', { class: 'abs center-x mono', style: 'top:520px;font-size:28px;color:#A3A3AB', text: CONFIG.titre }, root);
+  const num = el('div', { class: 'abs center-x serif grad', style: 'top:570px;font-size:280px;line-height:1.1' }, root);
+  const lab = el('div', { class: 'abs center-x', style: 'top:900px;font-size:48px', text: CONFIG.compteurLabel }, root);
+  const fin = el('div', { class: 'abs center-x mono', style: 'top:1010px;font-size:40px;color:#F5F5F4;letter-spacing:.3em', text: CONFIG.compteurFin }, root);
+  const r = rng(7), conf = [];
+  for (let i = 0; i < 170; i++) { const an = -Math.PI / 2 + (r() - .5) * Math.PI * 1.5, sp = 700 + r() * 1300; conf.push({ vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, rot: r() * 6, vr: (r() - .5) * 14, col: [...PAL, '#F5F5F4'][i % 4], w: 12 + r() * 10, h: 7 + r() * 6 }); }
+  const T0 = .5, T1 = 3.5;
+  return t => {
+    const p = prog(t, T0, T1), v = 1 - Math.pow(1 - p, 4);
+    num.textContent = fr(CONFIG.compteurCible * v);
+    fadeUp(num, easeOut(prog(t, 0, .3)), 20);
+    fadeUp(handle, easeOut(prog(t, .1, .4)), 15);
+    fadeUp(lab, easeOut(prog(t, .2, .5)), 15);
+    const pulse = t > T1 ? 1 + .18 * Math.sin(prog(t, T1, T1 + .5) * Math.PI) : 1;
+    icon.style.opacity = easeOut(prog(t, 0, .35)); icon.style.transform = `scale(${pulse * lerp(.7, 1, easeOut(prog(t, 0, .4)))})`;
+    const fp = easeOut(prog(t, T1, T1 + .3)); fin.style.opacity = fp; fin.style.transform = `scale(${lerp(1.3, 1, fp)})`;
+    c.clearRect(0, 0, W, H);
+    const dt = t - T1;
+    if (dt > 0) for (const q of conf) {
+      const x = 540 + q.vx * dt * .9, y = 700 + q.vy * dt * .9 + .5 * 1700 * dt * dt;
+      if (y > H + 40) continue;
+      c.save(); c.globalAlpha = 1 - clamp((dt - 1.6) / .8); c.translate(x, y); c.rotate(q.rot + q.vr * dt);
+      c.fillStyle = q.col; c.fillRect(-q.w / 2, -q.h / 2, q.w, q.h * Math.abs(Math.cos(q.rot + dt * 6))); c.restore();
+    }
+  };
+});
+
+/* ============ 3. COUVERTURE QUI SE DESSINE ============ */
+addSlide('Couverture qui se dessine', false, root => {
+  const wrap = el('div', { class: 'abs', style: 'left:330px;top:180px;width:420px;height:600px;perspective:1400px' }, root);
+  const book = el('div', { style: 'width:420px;height:600px;transform-style:preserve-3d' }, wrap);
+  book.innerHTML = `<svg viewBox="0 0 420 600" width="420" height="600" style="overflow:visible">
+    <defs>
+      <linearGradient id="cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFDDCC"/><stop offset=".55" stop-color="#F6BDD8"/><stop offset="1" stop-color="#C9B9FF"/></linearGradient>
+      <linearGradient id="sh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <clipPath id="rv"><circle id="rvc" cx="210" cy="300" r="0"/></clipPath>
+      <clipPath id="bk"><rect x="20" y="20" width="380" height="560" rx="14"/></clipPath>
+    </defs>
+    <g clip-path="url(#rv)">
+      <rect x="20" y="20" width="380" height="560" rx="14" fill="url(#cg)"/>
+      <rect x="20" y="20" width="44" height="560" fill="#09090A" opacity=".12"/>
+      <circle cx="232" cy="250" r="86" fill="#09090A" opacity=".85"/>
+      <path d="M232 196 L246 236 L288 236 L254 260 L267 300 L232 276 L197 300 L210 260 L176 236 L218 236 Z" fill="url(#cg)"/>
+      <rect x="110" y="420" width="244" height="14" rx="7" fill="#09090A" opacity=".8"/>
+      <rect x="146" y="452" width="172" height="10" rx="5" fill="#09090A" opacity=".5"/>
+    </g>
+    <g clip-path="url(#bk)"><rect id="shine" x="-200" y="-40" width="140" height="700" fill="url(#sh)" transform="skewX(-18)"/></g>
+    <g fill="none" stroke="#F5F5F4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <rect class="ln" x="20" y="20" width="380" height="560" rx="14" pathLength="1" stroke-dasharray="1"/>
+      <path class="ln" d="M64 20 V 580" pathLength="1" stroke-dasharray="1"/>
+      <circle class="ln" cx="232" cy="250" r="86" pathLength="1" stroke-dasharray="1"/>
+      <path class="ln" d="M232 196 L246 236 L288 236 L254 260 L267 300 L232 276 L197 300 L210 260 L176 236 L218 236 Z" pathLength="1" stroke-dasharray="1"/>
+      <path class="ln" d="M117 427 H 347" pathLength="1" stroke-dasharray="1"/>
+      <path class="ln" d="M151 457 H 313" pathLength="1" stroke-dasharray="1"/>
+    </g></svg>`;
+  const lines = [...book.querySelectorAll('.ln')], rvc = book.querySelector('#rvc'), shine = book.querySelector('#shine');
+  const windows = [[.2, 1.3], [.8, 1.25], [.9, 1.5], [1.1, 1.75], [1.4, 1.75], [1.5, 1.85]];
+  const title = el('div', { class: 'abs center-x serif', style: 'top:850px;font-size:110px;line-height:1.05;white-space:nowrap' }, root);
+  const letters = [...CONFIG.titre].map(ch => el('span', { style: 'display:inline-block', text: ch === ' ' ? ' ' : ch }, title));
+  const name = el('div', { class: 'abs center-x mono', style: 'top:1020px;font-size:28px;color:#A3A3AB', text: CONFIG.auteur }, root);
+  return t => {
+    lines.forEach((n, i) => { const p = easeInOut(prog(t, ...windows[i])); n.setAttribute('stroke-dashoffset', 1 - p); n.style.opacity = 1 - .75 * easeOut(prog(t, 2.2, 2.8)); });
+    rvc.setAttribute('r', 420 * easeOut(prog(t, 1.9, 2.7)));
+    const ry = t > 2.4 ? 16 * Math.sin((t - 2.4) * 1.5) * Math.exp(-(t - 2.4) * .35) : 0;
+    book.style.transform = `rotateY(${ry}deg) rotateX(${ry * .25}deg)`;
+    shine.setAttribute('x', lerp(-260, 560, easeInOut(prog(t, 2.9, 3.6))));
+    letters.forEach((s, i) => { const p = easeOut(prog(t, 3.5 + i * .05, 3.8 + i * .05)); s.style.opacity = p; s.style.transform = `translateY(${(1 - p) * 30}px)`; s.style.filter = `blur(${(1 - p) * 8}px)`; });
+    fadeUp(name, easeOut(prog(t, 4.6, 4.9)), 12);
+  };
+});
+
+/* ============ 4. TEXTE CINÉTIQUE ============ */
+addSlide('Texte cinétique', false, root => {
+  const grain = el('canvas', { width: 270, height: 338, style: 'width:1080px;height:1350px;opacity:.09;image-rendering:pixelated' }, root);
+  const gc = grain.getContext('2d'), img = gc.createImageData(270, 338);
+  const box = el('div', { class: 'abs', style: 'left:90px;right:90px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px' }, root);
+  const words = []; let tt = .45;
+  CONFIG.phrase.forEach(line => {
+    const row = el('div', { style: 'display:flex;gap:22px;align-items:baseline;justify-content:center;flex-wrap:wrap' }, box);
+    line.split(' ').forEach(w => {
+      const k = /^\*.*\*$/.test(w), txt = w.replace(/\*/g, '');
+      const n = el('span', { class: k ? 'serif grad' : '', style: k ? 'font-size:190px;line-height:1.02;padding:0 .08em' : 'font-size:78px;line-height:1.25', text: txt }, row);
+      words.push({ n, t: tt, k }); tt += k ? .5 : .3;
+    });
+    tt += .22;
+  });
+  return t => {
+    const r = rng(Math.floor(t * 24) + 1);
+    for (let i = 0; i < img.data.length; i += 4) { const v = r() * 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; }
+    gc.putImageData(img, 0, 0);
+    words.forEach(({ n, t: s, k }) => { const p = easeOut(prog(t, s, s + (k ? .4 : .28))); n.style.opacity = p; n.style.filter = `blur(${(1 - p) * 22}px)`; n.style.transform = `translateY(${(1 - p) * 24}px) scale(${k ? lerp(1.15, 1, p) : 1})`; });
+  };
+});
+
+/* ============ 5. GRAPHIQUE ============ */
+addSlide('Graphique qui monte', true, root => {
+  const svg = sv('svg', { class: 'full', viewBox: `0 0 ${W} ${H}` }, root);
+  const x0 = 150, x1 = 930, yb = 1020, yt = 430, vals = CONFIG.courbe, max = Math.max(...vals);
+  const P = vals.map((v, i) => [x0 + (x1 - x0) * i / (vals.length - 1), yb - (yb - yt) * v / max]);
+  svg.innerHTML = `<defs>
+    <linearGradient id="lg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFDDCC"/><stop offset=".5" stop-color="#F6BDD8"/><stop offset="1" stop-color="#C9B9FF"/></linearGradient>
+    <linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6BDD8" stop-opacity=".35"/><stop offset="1" stop-color="#F6BDD8" stop-opacity="0"/></linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="10"/></filter>
+    <clipPath id="cc"><rect id="ccr" x="${x0 - 30}" y="0" width="0" height="${H}"/></clipPath></defs>`;
+  const chart = sv('g', {}, svg);
+  for (let i = 0; i <= 4; i++) { const y = yb - (yb - yt) * i / 4; sv('line', { x1: x0 - 20, x2: x1 + 20, y1: y, y2: y, stroke: '#F5F5F4', 'stroke-opacity': i ? .06 : .18, 'stroke-width': 2 }, chart); }
+  CONFIG.courbeLabels.forEach((l, i) => { const tx = sv('text', { x: P[i][0], y: yb + 56, 'text-anchor': 'middle', fill: '#A3A3AB', 'font-family': 'DM Mono', 'font-size': 24, 'letter-spacing': 3 }, chart); tx.textContent = l; });
+  const d = 'M' + P.map(p => p.join(' ')).join(' L ');
+  const g = sv('g', { 'clip-path': 'url(#cc)' }, chart);
+  sv('path', { d: `${d} L ${x1} ${yb} L ${x0} ${yb} Z`, fill: 'url(#ag)' }, g);
+  sv('path', { d, fill: 'none', stroke: 'url(#lg)', 'stroke-width': 16, filter: 'url(#glow)', opacity: .8, 'stroke-linejoin': 'round' }, g);
+  sv('path', { d, fill: 'none', stroke: 'url(#lg)', 'stroke-width': 7, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, g);
+  const dots = P.map((p, i) => { const halo = sv('circle', { cx: p[0], cy: p[1], r: 10, fill: '#F6BDD8', opacity: 0 }, chart); const dot = sv('circle', { cx: p[0], cy: p[1], r: 11, fill: '#09090A', stroke: '#F5F5F4', 'stroke-width': 5, opacity: 0 }, chart); const lb = sv('text', { x: p[0], y: p[1] - 34, 'text-anchor': 'middle', fill: '#F5F5F4', 'font-family': 'Inter', 'font-weight': 600, 'font-size': 32, opacity: 0 }, chart); lb.textContent = fr(vals[i]); return { halo, dot, lb, x: p[0] }; });
+  const ccr = svg.querySelector('#ccr');
+  const head = el('div', { class: 'abs', style: 'left:150px;top:170px' }, root);
+  el('div', { class: 'mono', style: 'font-size:24px;color:#A3A3AB', text: CONFIG.compteurLabel }, head);
+  el('div', { class: 'serif grad', style: 'font-size:120px;line-height:1.05;padding-right:.1em', text: 'Ça monte.' }, head);
+  const big = el('div', { class: 'abs center-x', style: 'top:520px' }, root);
+  el('div', { class: 'serif grad', style: 'font-size:300px;line-height:1;display:inline-block;padding:0 .1em', text: fr(vals[vals.length - 1]) }, big);
+  el('div', { style: 'font-size:46px;margin-top:10px', text: CONFIG.courbeFin }, big);
+  return t => {
+    fadeUp(head, easeOut(prog(t, 0, .35)), 20);
+    const p = easeInOut(prog(t, .5, 3.1)), xr = x0 - 30 + (x1 - x0 + 60) * p;
+    ccr.setAttribute('width', (x1 - x0 + 60) * p);
+    dots.forEach(o => { const lit = clamp((xr - o.x) / 30); o.dot.setAttribute('opacity', lit); o.lb.setAttribute('opacity', lit); o.lb.setAttribute('transform', `translate(0 ${(1 - lit) * 14})`); o.halo.setAttribute('opacity', lit * .35 * (1 - clamp((xr - o.x - 30) / 260))); o.halo.setAttribute('r', 10 + 40 * clamp((xr - o.x) / 200)); });
+    const e = easeOut(prog(t, 3.5, 4.0));
+    chart.setAttribute('opacity', 1 - .94 * e); head.style.opacity = Math.min(head.style.opacity, 1 - .7 * e);
+    big.style.opacity = e; big.style.transform = `scale(${lerp(.6, 1, e)})`;
+  };
+});
+
+/* ============ 6. ROUTE SUR CARTE ============ */
+addSlide('Route sur carte', false, root => {
+  const svg = sv('svg', { class: 'full', viewBox: `0 0 ${W} ${H}` }, root);
+  const cam = sv('g', {}, svg), r = rng(3);
+  sv('rect', { x: -200, y: -200, width: W + 400, height: H + 400, fill: '#0E0E11' }, cam);
+  for (let gx = -160; gx < W + 160; gx += 120) for (let gy = 280; gy < H + 160; gy += 120) {
+    if (r() < .12) continue;
+    const park = r() < .08;
+    sv('rect', { x: gx + 10, y: gy + 10, width: 100, height: 100, rx: 10, fill: park ? '#121A17' : '#16161B' }, cam);
+  }
+  sv('path', { d: 'M -200 640 C 160 560, 300 860, 620 820 S 960 980, 1300 900', fill: 'none', stroke: '#0F1522', 'stroke-width': 70 }, cam);
+  const route = 'M 220 1080 C 250 960, 360 900, 430 800 S 600 700, 690 640 S 800 560, 840 500';
+  const defs = sv('defs', {}, svg); const mask = sv('mask', { id: 'rm' }, defs);
+  const mp = sv('path', { d: route, fill: 'none', stroke: '#fff', 'stroke-width': 26, 'stroke-linecap': 'round' }, mask);
+  sv('path', { d: route, fill: 'none', stroke: '#F6BDD8', 'stroke-width': 26, 'stroke-opacity': .12, mask: 'url(#rm)' }, cam);
+  sv('path', { d: route, fill: 'none', stroke: '#F6BDD8', 'stroke-width': 9, 'stroke-dasharray': '24 18', 'stroke-linecap': 'round', mask: 'url(#rm)' }, cam);
+  const L = mp.getTotalLength(); mp.setAttribute('stroke-dasharray', L);
+  const anchors = [[220, 1080], [430, 800], [690, 640], [840, 500]];
+  const at = anchors.map(([ax, ay]) => { let best = 0, bd = 1e9; for (let l = 0; l <= L; l += 2) { const q = mp.getPointAtLength(l), dd = (q.x - ax) ** 2 + (q.y - ay) ** 2; if (dd < bd) { bd = dd; best = l; } } return best / L; });
+  const pins = anchors.map(([ax, ay], i) => {
+    const g = sv('g', {}, cam), inner = sv('g', {}, g);
+    sv('path', { d: 'M0 0 C -6 -14, -28 -30, -28 -52 A 28 28 0 1 1 28 -52 C 28 -30, 6 -14, 0 0 Z', fill: i === anchors.length - 1 ? 'url(#pg)' : '#F5F5F4' }, inner);
+    sv('circle', { cx: 0, cy: -52, r: 10, fill: '#0E0E11' }, inner);
+    const left = i % 2 === 1 || i === 3;
+    const tx = sv('text', { x: left ? -48 : 48, y: -40, 'text-anchor': left ? 'end' : 'start', fill: '#F5F5F4', 'font-family': 'DM Mono', 'font-size': 26, 'letter-spacing': 4 }, g);
+    tx.textContent = CONFIG.etapes[i].toUpperCase();
+    g.setAttribute('transform', `translate(${ax} ${ay})`);
+    return { inner, tx, g };
+  });
+  defs.innerHTML += '<linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFDDCC"/><stop offset=".5" stop-color="#F6BDD8"/><stop offset="1" stop-color="#C9B9FF"/></linearGradient>';
+  const trav = sv('g', {}, cam);
+  sv('circle', { r: 30, fill: '#F5F5F4' }, trav);
+  sv('path', { d: 'M0 -6 C -5 -10, -12 -11, -16 -10 V 10 C -12 9, -5 10, 0 14 C 5 10, 12 9, 16 10 V -10 C 12 -11, 5 -10, 0 -6 Z M0 -6 V 14', fill: 'none', stroke: '#09090A', 'stroke-width': 3, 'stroke-linejoin': 'round' }, trav);
+  const top = sv('rect', { x: 0, y: 0, width: W, height: 360, fill: 'url(#tf)' }, svg);
+  defs.innerHTML += '<linearGradient id="tf" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#09090A"/><stop offset="1" stop-color="#09090A" stop-opacity="0"/></linearGradient>';
+  const head = el('div', { class: 'abs center-x', style: 'top:100px' }, root);
+  el('span', { class: 'serif grad', style: 'font-size:120px;padding-right:.1em', text: 'Du brouillon' }, head);
+  el('div', { style: 'font-size:54px;margin-top:-6px', text: 'à chez toi.' }, head);
+  const T0 = .7, T1 = 4.6;
+  return t => {
+    fadeUp(head, easeOut(prog(t, 0, .35)), 20);
+    const s = 1 + .1 * easeInOut(prog(t, 0, DUR));
+    cam.setAttribute('transform', `translate(540 760) scale(${s}) translate(-540 -760)`);
+    const p = easeInOut(prog(t, T0, T1));
+    mp.setAttribute('stroke-dashoffset', L * (1 - p));
+    const q = mp.getPointAtLength(L * p);
+    trav.setAttribute('transform', `translate(${q.x} ${q.y})`); trav.style.opacity = easeOut(prog(t, T0 - .3, T0));
+    pins.forEach((o, i) => {
+      const tr = T0 + (T1 - T0) * invEase(at[i]), d = t - tr;
+      const on = d >= 0, b = on ? 1 + .35 * Math.sin(clamp(d / .45) * Math.PI) * (1 - clamp(d / .45)) : .8;
+      const jump = on ? -36 * Math.sin(clamp(d / .4) * Math.PI) : 0;
+      o.inner.setAttribute('transform', `translate(0 ${jump}) scale(${b})`);
+      o.g.style.opacity = on ? 1 : .3; o.tx.style.opacity = on ? easeOut(clamp(d / .3)) : 0;
+    });
+  };
+  function invEase(y) { let lo = 0, hi = 1; for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2; if (easeInOut(m) < y) lo = m; else hi = m; } return lo; }
+});
+
+/* ============ 7. TÉLÉPHONE ============ */
+addSlide('Téléphone', false, root => {
+  root.style.background = 'radial-gradient(70% 55% at 50% 45%, rgba(201,185,255,.28), transparent 70%), linear-gradient(180deg, #09090A, #120E1C)';
+  const wrap = el('div', { class: 'abs', style: 'left:340px;top:150px;width:400px;height:820px;perspective:1600px' }, root);
+  const phone = el('div', { style: 'width:400px;height:820px;border-radius:64px;background:#1B1B20;padding:14px;box-shadow:0 40px 90px rgba(0,0,0,.6), inset 0 0 0 2px #34343C;transform-style:preserve-3d' }, wrap);
+  const scr = el('div', { style: 'position:relative;width:100%;height:100%;border-radius:52px;overflow:hidden;background:#0C0C0F' }, phone);
+  el('div', { style: 'position:absolute;top:14px;left:50%;width:110px;height:32px;margin-left:-55px;border-radius:20px;background:#000;z-index:5' }, scr);
+  const rail = el('div', { style: 'position:absolute;inset:0;display:flex;width:300%' }, scr);
+  const S = () => el('div', { style: 'width:33.333%;height:100%;position:relative;padding:90px 32px 40px;display:flex;flex-direction:column;align-items:center' }, rail);
+  const btn = txt => `<div style="margin-top:auto;width:100%;height:76px;border-radius:38px;background:linear-gradient(100deg,#FFDDCC,#F6BDD8,#C9B9FF);color:#09090A;display:flex;align-items:center;justify-content:center;font:500 22px 'DM Mono';letter-spacing:.18em">${txt}</div>`;
+  const s1 = S(); s1.innerHTML = `<div style="width:200px;height:290px;border-radius:12px;background:linear-gradient(135deg,#FFDDCC,#F6BDD8 55%,#C9B9FF);box-shadow:0 20px 40px rgba(0,0,0,.5)"></div>
+    <div class="serif" style="font-size:44px;margin-top:34px;text-align:center;line-height:1.05">${CONFIG.titre}</div>
+    <div class="mono" style="font-size:18px;color:#A3A3AB;margin-top:12px">${CONFIG.auteur}</div>${btn('PRÉCOMMANDER')}`;
+  const s2 = S(); s2.innerHTML = `<div class="mono" style="font-size:20px;color:#A3A3AB;align-self:flex-start">Panier</div>
+    <div style="display:flex;gap:18px;align-items:center;width:100%;margin-top:30px"><div style="width:80px;height:116px;border-radius:6px;background:linear-gradient(135deg,#FFDDCC,#F6BDD8 55%,#C9B9FF)"></div><div><div class="serif" style="font-size:32px;line-height:1.05">${CONFIG.titre}</div><div style="font-size:20px;color:#A3A3AB;margin-top:6px">1 exemplaire</div></div></div>
+    <div style="width:100%;height:1px;background:#2A2A30;margin:34px 0"></div>
+    <div style="width:100%;display:flex;justify-content:space-between;font-size:26px"><span style="color:#A3A3AB">Total</span><span>${CONFIG.prix}</span></div>${btn('VALIDER')}`;
+  const s3 = S(); s3.innerHTML = `<div style="position:relative;margin-top:120px;width:200px;height:200px">
+      <div class="ring" style="position:absolute;inset:0;border-radius:50%;border:3px solid #F6BDD8"></div>
+      <svg viewBox="0 0 200 200" width="200" height="200" style="position:absolute;inset:0"><defs><linearGradient id="kg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFDDCC"/><stop offset=".5" stop-color="#F6BDD8"/><stop offset="1" stop-color="#C9B9FF"/></linearGradient></defs>
+      <circle id="kc" cx="100" cy="100" r="92" fill="url(#kg)"/><path id="kp" d="M58 104 L 88 134 L 144 74" fill="none" stroke="#09090A" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1"/></svg></div>
+    <div class="serif" style="font-size:56px;margin-top:50px">Commande validée.</div>
+    <div style="font-size:24px;color:#A3A3AB;margin-top:12px">Il arrive chez toi.</div>`;
+  const tap = el('div', { style: 'position:absolute;left:50%;bottom:78px;width:70px;height:70px;margin-left:-35px;border-radius:50%;background:rgba(245,245,244,.55);z-index:6;opacity:0' }, scr);
+  const ring = s3.querySelector('.ring'), kc = s3.querySelector('#kc'), kp = s3.querySelector('#kp');
+  const out = el('div', { class: 'abs center-x', style: 'top:1040px' }, root);
+  el('div', { class: 'serif grad', style: 'font-size:96px;line-height:1.05;display:inline-block;padding:0 .1em', text: CONFIG.titre }, out);
+  el('div', { class: 'mono', style: 'font-size:28px;color:#A3A3AB;margin-top:16px', text: 'Lien en bio' }, out);
+  return t => {
+    const e = easeOut(prog(t, 0, 1.3));
+    phone.style.transform = `translateY(${(1 - e) * 120}px) rotateY(${(1 - e) * -78}deg) rotateZ(${(1 - e) * -6}deg)`; wrap.style.opacity = clamp(t / .3);
+    const sl = easeInOut(prog(t, 2.15, 2.5)) + easeInOut(prog(t, 3.3, 3.65));
+    rail.style.transform = `translateX(${-sl * 33.333}%)`;
+    const tp = (a) => { const d = t - a; return d > 0 && d < .45 ? (1 - d / .45) : 0; };
+    const k = Math.max(tp(1.75), tp(2.9)); tap.style.opacity = k; tap.style.transform = `scale(${1.4 - .6 * k})`;
+    const ck = easeOut(prog(t, 3.65, 3.95)); kc.setAttribute('r', 92 * ck); kp.setAttribute('stroke-dashoffset', 1 - easeOut(prog(t, 3.85, 4.2)));
+    const rp = prog(t, 4.0, 4.9); ring.style.opacity = rp > 0 ? 1 - rp : 0; ring.style.transform = `scale(${1 + rp * .9})`;
+    fadeUp(out, easeOut(prog(t, 4.4, 4.8)), 24, 10);
+  };
+});
+
+/* ============ 8. AVANT / APRÈS ============ */
+addSlide('Avant / après', false, root => {
+  el('div', { class: 'abs center-x mono', style: 'top:120px;font-size:26px;color:#A3A3AB', text: 'Corrections au scalpel' }, root);
+  const frame = el('div', { class: 'abs', style: 'left:100px;top:200px;width:880px;height:1000px;border-radius:28px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.5)' }, root);
+  const page = 'position:absolute;inset:0;background:#F2EEE6;color:#18181B;padding:150px 70px 0;display:flex;flex-direction:column;';
+  const before = el('div', { style: page + 'gap:30px' }, frame);
+  CONFIG.avant.forEach(line => { const row = el('div', { style: 'font-size:38px;line-height:1.3;color:#55555C' }, before); line.forEach(([txt, s]) => el('span', { style: s ? 'text-decoration:line-through;text-decoration-color:#D2463C;text-decoration-thickness:5px;color:#9A9AA0' : '', text: txt }, row)); });
+  el('div', { class: 'mono', style: 'position:absolute;top:44px;right:44px;padding:12px 20px;border-radius:12px;background:rgba(9,9,10,.72);color:#F5F5F4;font-size:24px', text: 'Avant' }, before);
+  const after = el('div', { style: page + 'gap:0' }, frame);
+  CONFIG.apres.forEach(l => el('div', { class: 'serif', style: 'font-size:92px;line-height:1.08', text: l }, after));
+  el('div', { class: 'mono', style: 'position:absolute;top:44px;left:44px;padding:12px 20px;border-radius:12px;background:rgba(9,9,10,.72);color:#F5F5F4;font-size:24px', text: 'Après' }, after);
+  const bar = el('div', { style: 'position:absolute;top:0;bottom:0;width:6px;margin-left:-3px;background:#fff;box-shadow:0 0 30px rgba(0,0,0,.35)' }, frame);
+  el('div', { style: 'position:absolute;top:50%;left:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;background:#fff;box-shadow:0 10px 30px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center',
+    html: '<svg width="44" height="24" viewBox="0 0 44 24"><path d="M12 4 L4 12 L12 20 M32 4 L40 12 L32 20" fill="none" stroke="#09090A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>' }, bar);
+  return t => {
+    frame.style.opacity = easeOut(prog(t, 0, .35)); frame.style.transform = `translateY(${(1 - easeOut(prog(t, 0, .4))) * 30}px)`;
+    const x = 100 * easeInOut(prog(t, .8, 2.8)) - 50 * easeInOut(prog(t, 3.1, 4.1));
+    after.style.clipPath = `inset(0 ${100 - x}% 0 0)`; bar.style.left = x + '%';
+  };
+});
+
+/* ---------- moteur : aperçu ou rendu ---------- */
+const params = new URLSearchParams(location.search);
+const RENDER = params.has('slide');
+let cur = RENDER ? clamp(parseInt(params.get('slide')) - 1, 0, 7) : 0, start = performance.now();
+const dotsEl = document.getElementById('dots');
+SLIDES.forEach((s, i) => { const d = el('i', {}, dotsEl); d.onclick = () => go(i); });
+function go(i) { cur = (i + SLIDES.length) % SLIDES.length; start = performance.now(); SLIDES.forEach((s, k) => s.root.classList.toggle('on', k === cur)); [...dotsEl.children].forEach((d, k) => d.classList.toggle('on', k === cur)); document.getElementById('label').textContent = `${cur + 1} / 8 · ${SLIDES[cur].name}`; SLIDES[cur].set(0); }
+window.setTime = t => SLIDES[cur].set(t);
+window.READY = false;
+document.fonts.ready.then(() => { window.READY = true; });
+Promise.all([...document.fonts].map(f => f.load().catch(() => {}))).then(() => { window.READY = true; });
+if (RENDER) { document.body.classList.add('render'); go(cur); }
+else {
+  const vp = document.getElementById('viewport'), st = document.getElementById('stage');
+  const fit = () => { const s = Math.min(innerWidth * .94 / W, (innerHeight - 130) / H); vp.style.width = W * s + 'px'; vp.style.height = H * s + 'px'; st.style.transform = `scale(${s})`; };
+  addEventListener('resize', fit); fit(); go(0);
+  document.getElementById('prev').onclick = () => go(cur - 1);
+  document.getElementById('next').onclick = () => go(cur + 1);
+  document.getElementById('replay').onclick = () => go(cur);
+  addEventListener('keydown', e => { if (e.key === 'ArrowRight') go(cur + 1); if (e.key === 'ArrowLeft') go(cur - 1); });
+  let sx = null; vp.addEventListener('pointerdown', e => sx = e.clientX); addEventListener('pointerup', e => { if (sx !== null && Math.abs(e.clientX - sx) > 40) go(cur + (e.clientX < sx ? 1 : -1)); sx = null; });
+  const loop = () => { const t = ((performance.now() - start) / 1000) % (DUR + .6); SLIDES[cur].set(Math.min(t, DUR)); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
