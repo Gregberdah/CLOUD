@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Carrousels "Ils nous observent" (4 x 10 slides, 4:5) -> HTML autonome + MP4 + PNG final par slide.
 
-Usage: build_livre.py <out_dir> [--no-video] [--only 1-3,2-10] [--check t1,t2]
+Usage: build_livre.py <out_dir> [--v2] [--no-video] [--only 1-3,2-10] [--check t1,t2]
   --only : liste carrousel-slide à (re)rendre. --check : PNG de contrôle aux instants donnés, sans vidéo.
 Sortie : carrousels.html, c<N>/slide-<NN>.mp4 + .png (1080x1350, 30 fps, H.264).
 """
@@ -13,12 +13,13 @@ SRC = os.path.join(KIT, "templates", "carousel_livre.html")
 FONTS = {"__FONT_GARAMOND__": "EBGaramond-VF.ttf", "__FONT_GARAMOND_IT__": "EBGaramond-Italic-VF.ttf", "__FONT_INTER__": "Inter-SemiBold.ttf"}
 FPS, NC, NS = 30, 4, 10
 
-def build_html(out):
+def build_html(out, v2=False):
     html = open(SRC, encoding="utf-8").read()
+    if v2: html = html.replace("const V2 = false;", "const V2 = true;", 1)
     for k, f in FONTS.items():
         b = base64.b64encode(open(os.path.join(KIT, "assets", "fonts", f), "rb").read()).decode()
         html = html.replace(k, f"'data:font/ttf;base64,{b}'")
-    page = os.path.join(out, "carrousels.html"); open(page, "w", encoding="utf-8").write(html); return page
+    page = os.path.join(out, "carrousels-v2.html" if v2 else "carrousels.html"); open(page, "w", encoding="utf-8").write(html); return page
 
 def browser(p):
     exe = "/opt/pw-browsers/chromium"
@@ -65,9 +66,9 @@ def check(page, out, times):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("out"); ap.add_argument("--no-video", action="store_true"); ap.add_argument("--only"); ap.add_argument("--check")
+    ap.add_argument("out"); ap.add_argument("--no-video", action="store_true"); ap.add_argument("--only"); ap.add_argument("--check"); ap.add_argument("--v2", action="store_true")
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
-    page = build_html(a.out); print("HTML ->", page)
+    page = build_html(a.out, a.v2); print("HTML ->", page)
     if a.check: return check(page, os.path.join(a.out, ".check"), [float(x) for x in a.check.split(",")])
     if a.no_video: return
     todo = [tuple(map(int, x.split("-"))) for x in a.only.split(",")] if a.only else [(c, s) for c in range(1, NC + 1) for s in range(1, NS + 1)]

@@ -61,6 +61,16 @@ body.render #viewport { position: absolute; left: 0; top: 0; width: 1080px; heig
 .pg .row .ev { font-size: 48px; font-weight: 600; line-height: 1.05; padding-top: 10px; }
 .pg .row .det { font-style: italic; font-size: 30px; color: #4A5190; margin-top: 8px; line-height: 1.2; }
 .pg .shops { position: absolute; left: 112px; right: 112px; top: 1238px; display: flex; justify-content: space-between; font: 600 30px 'Inter', sans-serif; letter-spacing: .02em; color: #2B3172; }
+
+/* V2 */
+.v2 .glyph { position: absolute; left: 40px; top: -330px; font-size: 1300px; line-height: 1; font-weight: 600; pointer-events: none; transform-origin: 30% 60%; }
+.v2 .layer { position: absolute; inset: 0; }
+.v2 canvas.motifc { position: absolute; inset: 0; width: 1080px; height: 1350px; }
+.v2 .quote .w { position: relative; display: inline-block; white-space: pre; }
+.v2 .quote .m { display: inline-block; overflow: hidden; padding: .12em .05em .16em; margin: -.12em -.05em -.16em; vertical-align: top; }
+.v2 .quote .i { display: inline-block; white-space: pre; }
+.v2 .quote .ul { position: absolute; bottom: -.04em; height: .14em; overflow: visible; }
+.v2 .progbar { position: absolute; left: 112px; right: 112px; top: 1214px; height: 2px; background: currentColor; opacity: .22; transform-origin: 0 50%; }
 </style>
 </head>
 <body>
@@ -76,6 +86,7 @@ body.render #viewport { position: absolute; left: 0; top: 0; width: 1080px; heig
    CONTENU : tes mots, tels quels. Fond : blue | grey | white.
    motif : waves | tune | roots | count | song | type | sprout | path (optionnel)
    ============================================================ */
+const V2 = false;
 const AUTEUR = 'DAVID BRAMI', EDITEUR = 'REBEL EDITIONS';
 const PIED = 'Ils nous observent, arrêtons de leur mentir';
 const BG = ['blue', 'grey', 'white', 'grey', 'white', 'blue', 'grey', 'white', 'grey'];
@@ -255,6 +266,151 @@ function quoteSlide(root, text, bg, motif, idx) {
   return { set, dur };
 }
 
+
+/* ============================================================
+   V2 : plus d'animation. Même texte, au mot près.
+   [mot souligné, motifs] par citation, dans l'ordre des carrousels.
+   ============================================================ */
+const V2X = [
+  [['récepteurs', ['waves', 'globe']], ['relais', ['waves']], ['mal réglé', ['tune']], ['un don', ['globe']], ['rien de plus', []], ['chef des neurones', ['neurons']], ['sourds', ['roots']], ['cinq sens', ['senses']], ['universel', ['globe']]],
+  [['capacité d’entendre', ['waves']], ['du temps', []], ['37 ans', ['count', 'neurons']], ['bruit', ['song']], ['plaisir', ['tune']], ['le temps', ['widen']], ['sans y croire', ['rays']], ['attends', []], ['avances', ['path']]],
+  [['chance', []], ['mensonge groupé', []], ['répéter', ['script']], ['aussi bas', ['fall']], ['prison', ['bars']], ['effacer', ['type']], ['cigarettes', ['smoke']], ['le droit', ['count']], ['Sans préparation', []]],
+  [['ses lois', ['rays']], ['la graine', ['sprout']], ['Un principe', []], ['récolte', ['sprout']], ['pas moi', ['rays']], ['IA', ['globe']], ['l’autre côté', []], ['adversité', []], ['paisible', []]],
+];
+const BOTTOM = new Set(['tune', 'song', 'sprout', 'path', 'senses']);
+const rgb = c => c === '#FFFFFF' ? '255,255,255' : '10,29,140';
+let UID = 0;
+Object.assign(MOTIFS, {
+  globe(svg, col, cv) {
+    const c = cv.getContext('2d'), pts = [], N = 1500, ga = Math.PI * (3 - Math.sqrt(5)), cx = 860, cy = 1200, R = 430, tilt = .4;
+    for (let i = 0; i < N; i++) { const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), th = ga * i, lat = Math.asin(y), lon = th % (Math.PI * 2);
+      pts.push([Math.cos(th) * r, y, Math.sin(th) * r, Math.sin(3 * lat) * Math.cos(2 * lon) + .6 * Math.sin(5 * lon + 2 * lat) + .4 * Math.cos(4 * lat - 3 * lon) > .12]); }
+    const k = rgb(col);
+    return t => {
+      c.clearRect(0, 0, W, H); const f = easeOut(prog(t, 0, 1.2)), a = t * .35, ca = Math.cos(a), sa = Math.sin(a), ct = Math.cos(tilt), st = Math.sin(tilt);
+      c.strokeStyle = `rgba(${k},${.16 * f})`; c.lineWidth = 2; c.beginPath(); c.arc(cx, cy, R, 0, 7); c.stroke();
+      for (const [x0, y0, z0, land] of pts) { const x = x0 * ca + z0 * sa, z1 = -x0 * sa + z0 * ca, y = y0 * ct - z1 * st, z = y0 * st + z1 * ct; if (z < 0) continue;
+        c.fillStyle = `rgba(${k},${(land ? .12 + .3 * z : .05) * f})`; const s = land ? 3 + 2 * z : 2; c.fillRect(cx + x * R - s / 2, cy - y * R - s / 2, s, s); }
+    };
+  },
+  neurons(svg, col) {
+    const r = rng(9), nodes = [...Array(24)].map(() => [100 + r() * 880, 180 + r() * 1100]), edges = [];
+    nodes.forEach((a, i) => nodes.map((b, j) => [j, (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2]).filter(([j]) => j > i).sort((p, q) => p[1] - q[1]).slice(0, 2).forEach(([j]) => edges.push([i, j])));
+    const g = sv('g', { stroke: col, 'stroke-width': 2 }, svg);
+    const ls = edges.map(([i, j], k) => ({ l: sv('line', { x1: nodes[i][0], y1: nodes[i][1], x2: nodes[j][0], y2: nodes[j][1], pathLength: 1, 'stroke-dasharray': 1, opacity: .16 }, g), i, j, t0: .3 + k * .06,
+      p: sv('circle', { r: 5, fill: col, stroke: 'none', opacity: 0 }, g) }));
+    const ns = nodes.map(([x, y], k) => sv('circle', { cx: x, cy: y, r: 0, fill: col, stroke: 'none', opacity: .3 }, g));
+    return t => {
+      ns.forEach((n, k) => n.setAttribute('r', 7 * easeOut(prog(t, .2 + k * .05, .5 + k * .05))));
+      ls.forEach((o, k) => { o.l.setAttribute('stroke-dashoffset', 1 - easeOut(prog(t, o.t0, o.t0 + .5)));
+        const u = ((t - o.t0 - .5) * .7 + k * .37) % 1, on = t > o.t0 + .5; const [x1, y1] = nodes[o.i], [x2, y2] = nodes[o.j];
+        o.p.setAttribute('cx', lerp(x1, x2, u)); o.p.setAttribute('cy', lerp(y1, y2, u)); o.p.setAttribute('opacity', on ? .45 * Math.sin(u * Math.PI) : 0); });
+    };
+  },
+  senses(svg, col) {
+    const r = rng(4), T = [...Array(5)].map((_, i) => [112 + 856 * (i + .5) / 5, 1140]);
+    const dots = [...Array(50)].map((_, i) => ({ s: [112 + r() * 856, 1040 + r() * 200], tg: T[i % 5], c: sv('circle', { r: 5, fill: col, opacity: .4 }, svg) }));
+    const rings = T.map(([x, y]) => sv('circle', { cx: x, cy: y, r: 0, fill: 'none', stroke: col, 'stroke-width': 3, opacity: .5 }, svg));
+    return (t, info) => { const k = easeInOut(prog(t, .8, info.end + .4));
+      dots.forEach(d => { d.c.setAttribute('cx', lerp(d.s[0], d.tg[0], k)); d.c.setAttribute('cy', lerp(d.s[1], d.tg[1], k)); d.c.setAttribute('opacity', .4 * easeOut(prog(t, 0, .6)) * (1 - .6 * k)); });
+      rings.forEach((c, i) => c.setAttribute('r', 22 * easeOut(prog(t, info.end + .2 + i * .1, info.end + .6 + i * .1)))); };
+  },
+  fall(svg, col) {
+    const l = sv('line', { x1: 1010, x2: 1010, y1: 180, y2: 180, stroke: col, 'stroke-width': 3, opacity: .35 }, svg);
+    const d = sv('circle', { cx: 1010, cy: 180, r: 9, fill: col, opacity: 0 }, svg);
+    const rp = sv('ellipse', { cx: 1010, cy: 1300, rx: 0, ry: 0, fill: 'none', stroke: col, 'stroke-width': 2.5, opacity: 0 }, svg);
+    return t => { const k = Math.pow(prog(t, .6, 2.4), 2.4), y = lerp(180, 1300, k); l.setAttribute('y2', y); d.setAttribute('cy', y); d.setAttribute('opacity', t > .6 ? .6 : 0);
+      const q = prog(t, 2.4, 3.6); rp.setAttribute('rx', 60 * easeOut(q)); rp.setAttribute('ry', 12 * easeOut(q)); rp.setAttribute('opacity', q > 0 ? .5 * (1 - q) : 0); };
+  },
+  rays(svg, col) {
+    const id = 'rg' + (++UID), defs = sv('defs', {}, svg), lg = sv('linearGradient', { id, x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+    sv('stop', { offset: 0, 'stop-color': col, 'stop-opacity': .16 }, lg); sv('stop', { offset: 1, 'stop-color': col, 'stop-opacity': 0 }, lg);
+    const g = sv('g', {}, svg);
+    const rs = [...Array(11)].map((_, i) => { const a = (-46 + i * 9.2) * Math.PI / 180, w = .025 + (i % 3) * .012, L = 1800;
+      return sv('polygon', { points: `0,0 ${Math.sin(a - w) * L},${Math.cos(a - w) * L} ${Math.sin(a + w) * L},${Math.cos(a + w) * L}`, fill: `url(#${id})` }, g); });
+    return t => { g.setAttribute('transform', `translate(540 -140) rotate(${Math.sin(t * .5) * 4})`); g.setAttribute('opacity', easeOut(prog(t, 0, 1.5)));
+      rs.forEach((r, i) => r.setAttribute('opacity', .6 + .4 * Math.sin(t * 1.3 + i))); };
+  },
+  bars(svg, col) {
+    const bs = [...Array(8)].map((_, i) => sv('rect', { x: 120 + i * 120, y: 0, width: 12, height: 0, fill: col, opacity: .09 }, svg));
+    const cross = sv('rect', { x: 0, y: 190, width: 0, height: 12, fill: col, opacity: .09 }, svg);
+    return t => { bs.forEach((b, i) => b.setAttribute('height', H * easeOut(prog(t, .3 + i * .1, 1.3 + i * .1)))); cross.setAttribute('width', W * easeOut(prog(t, 1.2, 2))); };
+  },
+  script(svg, col) {
+    const r = rng(2), g = sv('g', {}, svg);
+    for (let i = 0; i < 34; i++) sv('rect', { x: 112, y: 160 + i * 54, width: 260 + r() * 596, height: 12, rx: 6, fill: col, opacity: .07 }, g);
+    const hl = sv('rect', { x: 100, y: 0, width: 880, height: 40, rx: 8, fill: col, opacity: 0 }, svg);
+    return t => { g.setAttribute('transform', `translate(0 ${-t * 38})`); hl.setAttribute('y', 1150); hl.setAttribute('opacity', .06 * easeOut(prog(t, .5, 1.2))); };
+  },
+  smoke(svg, col) {
+    const ps = [300, 560, 800].map(x => ({ x, p: sv('path', { fill: 'none', stroke: col, 'stroke-width': 3, 'stroke-linecap': 'round', opacity: .22 }, svg) }));
+    return t => ps.forEach((o, k) => { const top = 1350 - 900 * easeOut(prog(t, .3 + k * .3, 4 + k * .3)); let d = '';
+      for (let y = 1350; y >= top; y -= 12) { const u = (1350 - y) / 900, x = o.x + Math.sin(y * .011 + t * 1.4 + k * 2) * (8 + 70 * u); d += (d ? 'L' : 'M') + x.toFixed(1) + ' ' + y; }
+      o.p.setAttribute('d', d); });
+  },
+  widen(svg, col) {
+    const a = sv('line', { y1: 0, y2: H, stroke: col, 'stroke-width': 3, opacity: .3 }, svg), b = sv('line', { y1: 0, y2: H, stroke: col, 'stroke-width': 3, opacity: .3 }, svg);
+    return (t, info) => { const k = lerp(36, 470, easeInOut(prog(t, info.end - .8, info.end + 1.6))); a.setAttribute('x1', 540 - k); a.setAttribute('x2', 540 - k); b.setAttribute('x1', 540 + k); b.setAttribute('x2', 540 + k); };
+  },
+});
+
+function quoteSlideV2(root, text, bg, spec) {
+  const [key, motifs] = spec;
+  root.className = 'slide v2 ' + bg;
+  const ink = bg === 'blue' ? '#FFFFFF' : '#0A1D8C';
+  const glyph = el('div', { class: 'glyph', text: '«' }, root);
+  const layer = el('div', { class: 'layer' }, root);
+  const cv = motifs.includes('globe') ? el('canvas', { width: W, height: H, class: 'motifc' }, layer) : null;
+  const svg = sv('svg', { class: 'motif', viewBox: `0 0 ${W} ${H}` }, layer);
+  const name = el('div', { class: 'name', text: AUTEUR }, root);
+  const foot = el('div', { class: 'foot' }, root);
+  el('span', { text: PIED }, foot); const arr = el('span', { class: 'arr', text: '→' }, foot);
+  const bar = el('div', { class: 'progbar' }, root);
+  const q = el('div', { class: 'quote' }, root);
+  const raw = typo(text).split(' ');
+  const words = raw.map((w, i) => { const n = el('span', { class: 'w' }, q), m = el('span', { class: 'm' }, n), inner = el('span', { class: 'i', text: w }, m); if (i < raw.length - 1) q.appendChild(document.createTextNode(' ')); return { n, inner, w }; });
+  const top = 250, bottom = motifs.some(m => BOTTOM.has(m)) ? 1050 : 1170;
+  let size = 150; q.style.fontSize = size + 'px';
+  while ((q.scrollHeight > bottom - top || q.scrollWidth > 856) && size > 60) { size -= 2; q.style.fontSize = size + 'px'; }
+  q.style.top = (top + (bottom - top - q.scrollHeight) / 2) + 'px';
+  // lignes : chaque ligne monte depuis un masque
+  const lines = []; words.forEach(o => { const y = o.n.offsetTop; let L = lines.find(l => Math.abs(l.y - y) < 8); if (!L) lines.push(L = { y, ws: [] }); L.ws.push(o); });
+  let tt = .5; lines.forEach(L => { L.ws.forEach((o, j) => o.t = tt + j * .05); tt += .32 + .07 * L.ws.length; });
+  const info = { end: tt };
+  // mot(s) souligné(s) à la main
+  const plain = words.map(o => o.w.replace(/[«» .,:;…!?]/g, '')), kw = key.split(' ');
+  let ki = -1; for (let i = 0; i + kw.length <= words.length; i++) if (kw.every((k, j) => plain[i + j] === k)) { ki = i; break; }
+  const unders = ki < 0 ? [] : words.slice(ki, ki + kw.length).map((o, j) => {
+    const tn = o.inner.firstChild, s0 = tn.data.indexOf(plain[ki + j][0]), rg = document.createRange(); rg.setStart(tn, s0); rg.setEnd(tn, s0 + plain[ki + j].length);
+    const R = rg.getBoundingClientRect(), N = o.n.getBoundingClientRect(), ratio = o.n.offsetWidth / N.width;
+    const s = sv('svg', { class: 'ul', viewBox: '0 0 100 10', preserveAspectRatio: 'none' }, o.n);
+    s.style.left = ((R.left - N.left) * ratio - 4) + 'px'; s.style.width = (R.width * ratio + 8) + 'px';
+    const p = sv('path', { d: 'M2 6 Q 30 1.5, 55 5 T 98 4', fill: 'none', stroke: ink, 'stroke-width': 7, 'stroke-linecap': 'round', 'vector-effect': 'non-scaling-stroke' }, s);
+    return { s, t: info.end + .15 + j * .3 };
+  });
+  const cw = motifs.includes('count') ? words.find(o => /\d/.test(o.w)) : null, target = cw ? parseInt(cw.w.replace(/\D/g, '')) : 0;
+  const tw = motifs.includes('type') ? words[words.length - 1] : null, caret = tw ? el('span', { class: 'caret' }) : null;
+  const draws = motifs.filter(m => MOTIFS[m]).map(m => MOTIFS[m](svg, ink, cv));
+  const dur = Math.max(6, info.end + 2.8 + (cw ? .8 : 0));
+  const set = t => {
+    const g = easeOut(prog(t, 0, 1.4));
+    glyph.style.opacity = .075 * g; glyph.style.transform = `translate(${-30 + 30 * g}px, ${40 * (1 - g)}px) scale(${lerp(1.25, 1, g)}) rotate(${-6 + t * .5}deg)`;
+    fade(name, easeOut(prog(t, 0, .4)), 10); fade(foot, easeOut(prog(t, .1, .5)), 10);
+    bar.style.transform = `scaleX(${prog(t, 0, dur)})`;
+    words.forEach(o => { if (o === tw) return; const p = easeOut(prog(t, o.t, o.t + .7)); o.inner.style.transform = `translateY(${(1 - p) * 105}%)`; o.inner.style.opacity = clamp(p * 1.6); });
+    if (cw) { const k = 1 - Math.pow(1 - prog(t, cw.t, cw.t + 1.8), 3); cw.inner.textContent = cw.w.replace(/\d+/, String(Math.round(target * k))); }
+    if (tw) { const letters = [...tw.w], k = Math.floor(prog(t, tw.t, tw.t + letters.length * .085) * letters.length + .0001);
+      tw.inner.style.transform = ''; tw.inner.style.opacity = t >= tw.t - .3 ? 1 : 0; tw.inner.textContent = letters.slice(0, k).join(''); tw.inner.appendChild(caret);
+      caret.style.opacity = t < tw.t + letters.length * .085 + 1.2 || Math.floor(t * 2.2) % 2 === 0 ? 1 : 0; }
+    unders.forEach(u => { const k = easeInOut(prog(t, u.t, u.t + .45)); u.s.style.clipPath = `inset(-50% ${(1 - k) * 100}% -50% 0)`; u.s.style.opacity = k > 0 ? 1 : 0; });
+    q.style.transformOrigin = '0 50%'; q.style.transform = `scale(${1 + .035 * easeInOut(prog(t, 0, dur))})`;
+    layer.style.transform = `translateY(${-24 * easeInOut(prog(t, 0, dur))}px)`;
+    const a = t - info.end - .8; arr.style.transform = `translateX(${a > 0 ? Math.abs(Math.sin(a * 3.2)) * 16 * clamp(a * 2) : 0}px)`;
+    draws.forEach(d => d(t, info));
+  };
+  return { set, dur };
+}
+
 /* ---------- slide programme ---------- */
 function programmeSlide(root) {
   root.className = 'slide grey pg';
@@ -295,8 +451,9 @@ function programmeSlide(root) {
   const rows = P.rows.map(([day, d, m, ev, det]) => {
     const r = el('div', { class: 'row' }, rowsEl), line = el('div', { class: 'line' }, r);
     const a = el('div', {}, r); el('div', { class: 'day', text: day }, a); const dt = el('div', { class: 'dt' }, a); dt.textContent = d; el('small', { text: m }, dt);
+    const num = dt.firstChild;
     const b = el('div', {}, r); el('div', { class: 'ev', text: ev }, b); det.forEach(x => el('div', { class: 'det', text: x }, b));
-    return { r, line, a, b };
+    return { r, line, a, b, num, d: +d };
   });
   const endLine = el('div', { class: 'line', style: 'top:auto;bottom:-2px' }, rowsEl);
   const shops = el('div', { class: 'shops' }, root); const sh = P.shops.map(s => el('span', { text: s }, shops));
@@ -307,26 +464,30 @@ function programmeSlide(root) {
     cvc.setAttribute('r', 230 * easeOut(prog(t, 1.4, 2.1)));
     cvsh.setAttribute('opacity', .18 * easeOut(prog(t, 1.6, 2.2)));
     const ry = t > 2 ? -10 * Math.sin((t - 2) * 1.6) * Math.exp(-(t - 2) * .5) : 0;
-    book.style.transform = `rotateY(${ry}deg)`;
+    book.style.transform = `rotateY(${ry * (V2 ? 2 : 1)}deg)` + (V2 ? ` translateY(${Math.sin(t * 1.6) * 6 * prog(t, 2.6, 3.4)}px)` : '');
     cvl.setAttribute('x', lerp(-160, 330, easeInOut(prog(t, 2.4, 3.1))));
     fade(kick, easeOut(prog(t, .5, .85)), 16); fade(ttl, easeOut(prog(t, .7, 1.1)), 22); fade(sub, easeOut(prog(t, .95, 1.3)), 16);
     rows.forEach((o, i) => { const s = 2.2 + i * .75; o.line.style.transform = `scaleX(${easeInOut(prog(t, s - .3, s + .4))})`; fade(o.a, easeOut(prog(t, s, s + .4)), 18); fade(o.b, easeOut(prog(t, s + .12, s + .52)), 18); });
     endLine.style.transform = `scaleX(${easeInOut(prog(t, 4.2, 4.9))})`; endLine.style.transformOrigin = '0 50%';
     sh.forEach((s, i) => fade(s, easeOut(prog(t, 5 + i * .12, 5.4 + i * .12)), 12));
+    if (V2) {
+      rows.forEach((o, i) => { const s = 2.2 + i * .75; o.num.data = String(Math.max(1, Math.round(o.d * easeOut(prog(t, s, s + .7))))); });
+      sh.forEach((s, i) => { const p = prog(t, 5 + i * .12, 5.5 + i * .12); s.style.display = 'inline-block'; s.style.transform = `scale(${p <= 0 ? .5 : 1 + .25 * Math.sin(p * Math.PI) * (1 - p) + (1 - easeOut(p)) * -.5})`; });
+    }
   };
   return { set, dur };
 }
 
 /* ---------- construction ---------- */
 const stage = document.getElementById('stage');
-const DECK = CARROUSELS.map((c, ci) => ({ nom: c.nom, slides: [...c.q.map(([txt, motif], i) => ({ kind: 'q', txt, motif, bg: BG[i] })), { kind: 'p' }] }));
+const DECK = CARROUSELS.map((c, ci) => ({ nom: c.nom, slides: [...c.q.map(([txt, motif], i) => ({ kind: 'q', txt, motif, bg: BG[i], spec: V2X[ci][i] })), { kind: 'p' }] }));
 let built = {};
 function slideObj(ci, si) {
   const key = ci + '-' + si; if (built[key]) return built[key];
   const root = el('div', { class: 'slide' }, stage); root.style.display = 'none';
   const s = DECK[ci].slides[si];
   root.style.display = 'block';
-  const o = s.kind === 'q' ? quoteSlide(root, s.txt, s.bg, s.motif, si) : programmeSlide(root);
+  const o = s.kind === 'q' ? (V2 ? quoteSlideV2(root, s.txt, s.bg, s.spec) : quoteSlide(root, s.txt, s.bg, s.motif, si)) : programmeSlide(root);
   o.root = root; root.style.display = 'none'; built[key] = o; return o;
 }
 
