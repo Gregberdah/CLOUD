@@ -19,8 +19,17 @@ def cover_data(path):
     im = Image.open(path).convert("RGB"); im.thumbnail((500, 720)); buf = io.BytesIO(); im.save(buf, "JPEG", quality=88)
     return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
 
-def build_html(out, v2=False, cover=None):
+def logos_data(d):
+    import json, mimetypes
+    out = {}
+    for f in sorted(os.listdir(d)):
+        n, ext = os.path.splitext(f); mt = "image/svg+xml" if ext == ".svg" else mimetypes.guess_type(f)[0]
+        if mt and mt.startswith("image/"): out[n.lower()] = f"data:{mt};base64," + base64.b64encode(open(os.path.join(d, f), "rb").read()).decode()
+    return json.dumps(out)
+
+def build_html(out, v2=False, cover=None, logos=None):
     html = open(SRC, encoding="utf-8").read()
+    if logos: html = html.replace("const LOGOS = {}; /*LOGOS*/", "const LOGOS = " + logos_data(logos) + ";", 1)
     if cover: html = html.replace("image: '' /*", "image: '" + cover_data(cover) + "' /*", 1)
     if v2: html = html.replace("const V2 = false;", "const V2 = true;", 1)
     for k, f in FONTS.items():
@@ -73,9 +82,9 @@ def check(page, out, times):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("out"); ap.add_argument("--no-video", action="store_true"); ap.add_argument("--only"); ap.add_argument("--check"); ap.add_argument("--v2", action="store_true"); ap.add_argument("--cover", help="couverture (jpg/png) pour la slide programme")
+    ap.add_argument("out"); ap.add_argument("--no-video", action="store_true"); ap.add_argument("--only"); ap.add_argument("--check"); ap.add_argument("--v2", action="store_true"); ap.add_argument("--cover", help="couverture (jpg/png) pour la slide programme"); ap.add_argument("--logos", help="dossier : fnac, cultura, leclerc, amazon, lamartine (svg/png)")
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
-    page = build_html(a.out, a.v2, a.cover); print("HTML ->", page)
+    page = build_html(a.out, a.v2, a.cover, a.logos); print("HTML ->", page)
     if a.check: return check(page, os.path.join(a.out, ".check"), [float(x) for x in a.check.split(",")])
     if a.no_video: return
     todo = [tuple(map(int, x.split("-"))) for x in a.only.split(",")] if a.only else [(c, s) for c in range(1, NC + 1) for s in range(1, NS + 1)]

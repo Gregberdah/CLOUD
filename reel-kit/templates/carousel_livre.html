@@ -60,7 +60,7 @@ body.render #viewport { position: absolute; left: 0; top: 0; width: 1080px; heig
 .pg .row .dt small { font-size: 36px; letter-spacing: .02em; margin-left: 10px; }
 .pg .row .ev { font-size: 48px; font-weight: 600; line-height: 1.05; padding-top: 10px; }
 .pg .row .det { font-style: italic; font-size: 30px; color: #4A5190; margin-top: 8px; line-height: 1.2; }
-.pg .shops { position: absolute; left: 112px; right: 112px; top: 1238px; display: flex; justify-content: space-between; font: 600 30px 'Inter', sans-serif; letter-spacing: .02em; color: #2B3172; }
+.pg .shops { position: absolute; left: 112px; right: 112px; top: 1222px; height: 70px; display: flex; justify-content: space-between; align-items: center; font: 600 30px 'Inter', sans-serif; letter-spacing: .02em; color: #2B3172; }
 
 /* V2 */
 .v2 .glyph { position: absolute; left: 40px; top: -330px; font-size: 1300px; line-height: 1; font-weight: 600; pointer-events: none; transform-origin: 30% 60%; }
@@ -87,6 +87,7 @@ body.render #viewport { position: absolute; left: 0; top: 0; width: 1080px; heig
    motif : waves | tune | roots | count | song | type | sprout | path (optionnel)
    ============================================================ */
 const V2 = false;
+const LOGOS = {}; /*LOGOS*/
 const AUTEUR = 'DAVID BRAMI', EDITEUR = 'REBEL ÉDITIONS';
 const PIED = 'Ils nous observent, arrêtons de leur mentir';
 const BG = ['blue', 'grey', 'white', 'grey', 'white', 'blue', 'grey', 'white', 'grey'];
@@ -457,7 +458,10 @@ function programmeSlide(root) {
     return { r, line, a, b, num, d: +d };
   });
   const endLine = el('div', { class: 'line', style: 'top:auto;bottom:-2px' }, rowsEl);
-  const shops = el('div', { class: 'shops' }, root); const sh = P.shops.map(s => el('span', { text: s }, shops));
+  const shops = el('div', { class: 'shops' }, root);
+  const LH = { Fnac: 64, Cultura: 50, 'E.Leclerc': 46, Amazon: 48 };
+  const sh = P.shops.map(s => LOGOS[s.toLowerCase().replace('e.', '')] ? el('img', { src: LOGOS[s.toLowerCase().replace('e.', '')], alt: s, style: `height:${LH[s] || 48}px;display:block` }, shops) : el('span', { text: s }, shops));
+  if (LOGOS.lamartine) el('img', { src: LOGOS.lamartine, alt: 'Librairie Lamartine', style: 'position:absolute;right:0;bottom:30px;height:42px' }, rows[1].b.parentNode);
   const dur = 8;
   const set = t => {
     fade(hdr, easeOut(prog(t, 0, .4)), 10);
