@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Carrousels "Ils nous observent" (4 x 10 slides, 4:5) -> HTML autonome + MP4 + PNG final par slide.
 
-Usage: build_livre.py <out_dir> [--v2] [--cover couv.jpg] [--no-video] [--only 1-3,2-10] [--check t1,t2]
+Usage: build_livre.py <out_dir> [--v2] [--imgs dir] [--cover couv.jpg] [--no-video] [--only 1-3,2-10] [--check t1,t2]
   --only : liste carrousel-slide à (re)rendre. --check : PNG de contrôle aux instants donnés, sans vidéo.
 Sortie : carrousels.html, c<N>/slide-<NN>.mp4 + .png (1080x1350, 30 fps, H.264).
 """
@@ -27,8 +27,17 @@ def logos_data(d):
         if mt and mt.startswith("image/"): out[n.lower()] = f"data:{mt};base64," + base64.b64encode(open(os.path.join(d, f), "rb").read()).decode()
     return json.dumps(out)
 
-def build_html(out, v2=False, cover=None, logos=None):
+def imgs_data(d):
+    import json
+    out = {}
+    for f in sorted(os.listdir(d)):
+        n, ext = os.path.splitext(f)
+        if ext.lower() in (".jpg", ".jpeg", ".png"): out[n.replace("portrait-", "")] = ("data:image/png;base64," if ext.lower() == ".png" else "data:image/jpeg;base64,") + base64.b64encode(open(os.path.join(d, f), "rb").read()).decode()
+    return json.dumps(out)
+
+def build_html(out, v2=False, cover=None, logos=None, imgs=None):
     html = open(SRC, encoding="utf-8").read()
+    if imgs: html = html.replace("const IMG = {}; /*IMG*/", "const IMG = " + imgs_data(imgs) + ";", 1)
     if logos: html = html.replace("const LOGOS = {}; /*LOGOS*/", "const LOGOS = " + logos_data(logos) + ";", 1)
     if cover: html = html.replace("image: '' /*", "image: '" + cover_data(cover) + "' /*", 1)
     if v2: html = html.replace("const V2 = false;", "const V2 = true;", 1)
@@ -82,9 +91,9 @@ def check(page, out, times):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("out"); ap.add_argument("--no-video", action="store_true"); ap.add_argument("--only"); ap.add_argument("--check"); ap.add_argument("--v2", action="store_true"); ap.add_argument("--cover", help="couverture (jpg/png) pour la slide programme"); ap.add_argument("--logos", help="dossier : fnac, cultura, leclerc, amazon, lamartine (svg/png)")
+    ap.add_argument("out"); ap.add_argument("--no-video", action="store_true"); ap.add_argument("--only"); ap.add_argument("--check"); ap.add_argument("--v2", action="store_true"); ap.add_argument("--cover", help="couverture (jpg/png) pour la slide programme"); ap.add_argument("--imgs", help="dossier des portraits (studio, nb, rue) pour la slide 1 en V2"); ap.add_argument("--logos", help="dossier : fnac, cultura, leclerc, amazon, lamartine (svg/png)")
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
-    page = build_html(a.out, a.v2, a.cover, a.logos); print("HTML ->", page)
+    page = build_html(a.out, a.v2, a.cover, a.logos, a.imgs); print("HTML ->", page)
     if a.check: return check(page, os.path.join(a.out, ".check"), [float(x) for x in a.check.split(",")])
     if a.no_video: return
     todo = [tuple(map(int, x.split("-"))) for x in a.only.split(",")] if a.only else [(c, s) for c in range(1, NC + 1) for s in range(1, NS + 1)]

@@ -8,7 +8,7 @@
 @font-face { font-family: 'EB Garamond'; font-style: normal; font-weight: 400 800; src: url(__FONT_GARAMOND__); }
 @font-face { font-family: 'EB Garamond'; font-style: italic; font-weight: 400 800; src: url(__FONT_GARAMOND_IT__); }
 @font-face { font-family: 'Inter'; font-weight: 600; src: url(__FONT_INTER__); }
-:root { --blue:#002091; --ink:#0A1D8C; --grey:#D6D8E5; --white:#F7F6FB; --muted:#8E92AE; }
+:root { --blue:#1B2755; --ink:#1B2755; --gold:#E8CE8C; --grey:#D6D8E5; --white:#F7F6FB; --muted:#8E92AE; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { background: #1E1E22; height: 100%; overflow: hidden; font-family: 'EB Garamond', Georgia, serif; }
 
@@ -49,18 +49,18 @@ body.render #viewport { position: absolute; left: 0; top: 0; width: 1080px; heig
 .pg .cover { position: absolute; left: 112px; top: 246px; width: 250px; height: 358px; perspective: 1200px; }
 .pg .book { width: 250px; height: 358px; transform-style: preserve-3d; position: relative; }
 .pg .head { position: absolute; left: 420px; top: 262px; right: 100px; }
-.pg .kick { font-size: 24px; font-weight: 600; letter-spacing: .3em; color: #59609A; }
+.pg .kick { font-size: 24px; font-weight: 600; letter-spacing: .3em; color: #6A7096; }
 .pg .ttl { font-size: 88px; font-weight: 600; line-height: .98; margin-top: 14px; }
-.pg .sub { font-style: italic; font-size: 32px; color: #4A5190; margin-top: 14px; line-height: 1.15; }
+.pg .sub { font-style: italic; font-size: 32px; color: #4E5682; margin-top: 14px; line-height: 1.15; }
 .pg .rows { position: absolute; left: 112px; right: 112px; top: 650px; }
 .pg .row { position: relative; display: grid; grid-template-columns: 290px 1fr; padding: 22px 0 24px; }
-.pg .line { position: absolute; left: 0; right: 0; top: 0; height: 2px; background: #9DA2C6; transform-origin: 0 50%; }
-.pg .row .day { font: 600 18px 'Inter', sans-serif; letter-spacing: .24em; color: #59609A; }
+.pg .line { position: absolute; left: 0; right: 0; top: 0; height: 2px; background: #A3A8C2; transform-origin: 0 50%; }
+.pg .row .day { font: 600 18px 'Inter', sans-serif; letter-spacing: .24em; color: #6A7096; }
 .pg .row .dt { font: 600 76px/1 'Inter', sans-serif; letter-spacing: -.02em; margin-top: 8px; }
 .pg .row .dt small { font-size: 36px; letter-spacing: .02em; margin-left: 10px; }
 .pg .row .ev { font-size: 48px; font-weight: 600; line-height: 1.05; padding-top: 10px; }
-.pg .row .det { font-style: italic; font-size: 30px; color: #4A5190; margin-top: 8px; line-height: 1.2; }
-.pg .shops { position: absolute; left: 112px; right: 112px; top: 1222px; height: 70px; display: flex; justify-content: space-between; align-items: center; font: 600 30px 'Inter', sans-serif; letter-spacing: .02em; color: #2B3172; }
+.pg .row .det { font-style: italic; font-size: 30px; color: #4E5682; margin-top: 8px; line-height: 1.2; }
+.pg .shops { position: absolute; left: 112px; right: 112px; top: 1222px; height: 70px; display: flex; justify-content: space-between; align-items: center; font: 600 30px 'Inter', sans-serif; letter-spacing: .02em; color: #1B2755; }
 
 /* V2 */
 .v2 .glyph { position: absolute; left: 40px; top: -330px; font-size: 1300px; line-height: 1; font-weight: 600; pointer-events: none; transform-origin: 30% 60%; }
@@ -88,6 +88,9 @@ body.render #viewport { position: absolute; left: 0; top: 0; width: 1080px; heig
    ============================================================ */
 const V2 = false;
 const LOGOS = {}; /*LOGOS*/
+const IMG = {}; /*IMG*/
+/* photo d'ouverture par carrousel : [image, cadrage, filtre, zoom] */
+const PHOTO = [['studio', '50% 10%', 'grayscale(1) contrast(1.05)', 1.0], ['nb', '50% 16%', '', 1.0], ['nb', '52% 6%', 'brightness(.8)', 1.35], ['rue', '50% 14%', '', 1.0]];
 const AUTEUR = 'DAVID BRAMI', EDITEUR = 'REBEL ÉDITIONS';
 const PIED = 'Ils nous observent, arrêtons de leur mentir';
 const BG = ['blue', 'grey', 'white', 'grey', 'white', 'blue', 'grey', 'white', 'grey'];
@@ -221,7 +224,7 @@ const MOTIFS = {
 /* ---------- slide citation ---------- */
 function quoteSlide(root, text, bg, motif, idx) {
   root.className = 'slide ' + bg;
-  const ink = bg === 'blue' ? '#FFFFFF' : '#0A1D8C';
+  const ink = bg === 'blue' ? '#FFFFFF' : '#1B2755';
   const svg = sv('svg', { class: 'motif', viewBox: `0 0 ${W} ${H}` }, root);
   const name = el('div', { class: 'name', text: AUTEUR }, root);
   const foot = el('div', { class: 'foot' }, root);
@@ -233,8 +236,9 @@ function quoteSlide(root, text, bg, motif, idx) {
   // ajustement de la taille : la plus grande qui tient dans la zone
   const top = 250, bottom = motif && motif !== 'count' && motif !== 'type' ? 1050 : 1170;
   let size = 150; q.style.fontSize = size + 'px';
+  if (ph) size = 110; q.style.fontSize = size + 'px';
   while ((q.scrollHeight > bottom - top || q.scrollWidth > 856) && size > 60) { size -= 2; q.style.fontSize = size + 'px'; }
-  q.style.top = (top + (bottom - top - q.scrollHeight) / 2) + 'px';
+  q.style.top = (ph ? bottom - q.scrollHeight : top + (bottom - top - q.scrollHeight) / 2) + 'px';
   // rythme de lecture
   const n = words.length, step = n <= 8 ? .27 : n <= 16 ? .19 : .14;
   let tt = .55; words.forEach(o => { o.t = tt; tt += step + (/[.,:…»]$/.test(o.w) ? step * .9 : 0); });
@@ -279,7 +283,7 @@ const V2X = [
   [['ses lois', ['rays']], ['la graine', ['sprout']], ['Un principe', []], ['récolte', ['sprout']], ['pas moi', ['rays']], ['IA', ['globe']], ['l’autre côté', []], ['adversité', []], ['paisible', []]],
 ];
 const BOTTOM = new Set(['tune', 'song', 'sprout', 'path', 'senses']);
-const rgb = c => c === '#FFFFFF' ? '255,255,255' : '10,29,140';
+const rgb = c => c === '#FFFFFF' ? '255,255,255' : '27,39,85';
 let UID = 0;
 Object.assign(MOTIFS, {
   globe(svg, col, cv) {
@@ -355,10 +359,13 @@ Object.assign(MOTIFS, {
   },
 });
 
-function quoteSlideV2(root, text, bg, spec) {
-  const [key, motifs] = spec;
+function quoteSlideV2(root, text, bg, spec, ph) {
+  const [key, mot0] = spec, motifs = ph ? [] : mot0;
+  if (ph) bg = 'blue';
   root.className = 'slide v2 ' + bg;
-  const ink = bg === 'blue' ? '#FFFFFF' : '#0A1D8C';
+  const ink = bg === 'blue' ? '#FFFFFF' : '#1B2755', uline = bg === 'blue' ? '#E8CE8C' : ink;
+  const phEl = ph && IMG[ph[0]] ? el('div', { style: `position:absolute;inset:0;background:url(${IMG[ph[0]]}) ${ph[1]}/cover no-repeat;filter:${ph[2] || 'none'};transform-origin:50% 30%` }, root) : null;
+  if (ph) el('div', { style: 'position:absolute;inset:0;background:linear-gradient(180deg,rgba(27,39,85,.55) 0,rgba(27,39,85,0) 24%,rgba(27,39,85,.55) 52%,#1B2755 80%)' }, root);
   const glyph = el('div', { class: 'glyph', text: '«' }, root);
   const layer = el('div', { class: 'layer' }, root);
   const cv = motifs.includes('globe') ? el('canvas', { width: W, height: H, class: 'motifc' }, layer) : null;
@@ -370,10 +377,11 @@ function quoteSlideV2(root, text, bg, spec) {
   const q = el('div', { class: 'quote' }, root);
   const raw = typo(text).split(' ');
   const words = raw.map((w, i) => { const n = el('span', { class: 'w' }, q), m = el('span', { class: 'm' }, n), inner = el('span', { class: 'i', text: w }, m); if (i < raw.length - 1) q.appendChild(document.createTextNode(' ')); return { n, inner, w }; });
-  const top = 250, bottom = motifs.some(m => BOTTOM.has(m)) ? 1050 : 1170;
+  const top = ph ? 760 : 250, bottom = motifs.some(m => BOTTOM.has(m)) ? 1050 : 1170;
   let size = 150; q.style.fontSize = size + 'px';
+  if (ph) size = 110; q.style.fontSize = size + 'px';
   while ((q.scrollHeight > bottom - top || q.scrollWidth > 856) && size > 60) { size -= 2; q.style.fontSize = size + 'px'; }
-  q.style.top = (top + (bottom - top - q.scrollHeight) / 2) + 'px';
+  q.style.top = (ph ? bottom - q.scrollHeight : top + (bottom - top - q.scrollHeight) / 2) + 'px';
   // lignes : chaque ligne monte depuis un masque
   const lines = []; words.forEach(o => { const y = o.n.offsetTop; let L = lines.find(l => Math.abs(l.y - y) < 8); if (!L) lines.push(L = { y, ws: [] }); L.ws.push(o); });
   let tt = .5; lines.forEach(L => { L.ws.forEach((o, j) => o.t = tt + j * .05); tt += .32 + .07 * L.ws.length; });
@@ -386,7 +394,7 @@ function quoteSlideV2(root, text, bg, spec) {
     const R = rg.getBoundingClientRect(), N = o.n.getBoundingClientRect(), ratio = o.n.offsetWidth / N.width;
     const s = sv('svg', { class: 'ul', viewBox: '0 0 100 10', preserveAspectRatio: 'none' }, o.n);
     s.style.left = ((R.left - N.left) * ratio - 4) + 'px'; s.style.width = (R.width * ratio + 8) + 'px';
-    const p = sv('path', { d: 'M2 6 Q 30 1.5, 55 5 T 98 4', fill: 'none', stroke: ink, 'stroke-width': 7, 'stroke-linecap': 'round', 'vector-effect': 'non-scaling-stroke' }, s);
+    const p = sv('path', { d: 'M2 6 Q 30 1.5, 55 5 T 98 4', fill: 'none', stroke: uline, 'stroke-width': 7, 'stroke-linecap': 'round', 'vector-effect': 'non-scaling-stroke' }, s);
     return { s, t: info.end + .15 + j * .3 };
   });
   const cw = motifs.includes('count') ? words.find(o => /\d/.test(o.w)) : null, target = cw ? parseInt(cw.w.replace(/\D/g, '')) : 0;
@@ -395,7 +403,8 @@ function quoteSlideV2(root, text, bg, spec) {
   const dur = Math.max(6, info.end + 2.8 + (cw ? .8 : 0));
   const set = t => {
     const g = easeOut(prog(t, 0, 1.4));
-    glyph.style.opacity = .075 * g; glyph.style.transform = `translate(${-30 + 30 * g}px, ${40 * (1 - g)}px) scale(${lerp(1.25, 1, g)}) rotate(${-6 + t * .5}deg)`;
+    if (phEl) { phEl.style.transform = `scale(${(ph[3] || 1) * lerp(1.12, 1, easeOut(prog(t, 0, dur)))})`; phEl.style.opacity = easeOut(prog(t, 0, .8)); }
+    glyph.style.opacity = (ph ? 0 : .075) * g; glyph.style.transform = `translate(${-30 + 30 * g}px, ${40 * (1 - g)}px) scale(${lerp(1.25, 1, g)}) rotate(${-6 + t * .5}deg)`;
     fade(name, easeOut(prog(t, 0, .4)), 10); fade(foot, easeOut(prog(t, .1, .5)), 10);
     bar.style.transform = `scaleX(${prog(t, 0, dur)})`;
     words.forEach(o => { if (o === tw) return; const p = easeOut(prog(t, o.t, o.t + .7)); o.inner.style.transform = `translateY(${(1 - p) * 105}%)`; o.inner.style.opacity = clamp(p * 1.6); });
@@ -425,19 +434,19 @@ function programmeSlide(root) {
   const cov = el('div', { class: 'cover' }, root), book = el('div', { class: 'book' }, cov);
   book.innerHTML = `<svg viewBox="0 0 250 358" width="250" height="358" style="position:absolute;inset:0;overflow:visible">
     <defs><clipPath id="cvr"><circle id="cvc" cx="125" cy="179" r="0"/></clipPath><linearGradient id="cvs" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><clipPath id="cvb"><rect width="250" height="358" rx="3"/></clipPath></defs>
-    <rect x="6" y="10" width="250" height="358" rx="3" fill="#0A1D8C" opacity="0" id="cvsh"/>
+    <rect x="6" y="10" width="250" height="358" rx="3" fill="#1B2755" opacity="0" id="cvsh"/>
     <g clip-path="url(#cvr)">
       <rect width="250" height="358" rx="3" fill="#FFFFFF"/>
       ${C.image ? `<image href="${C.image}" width="250" height="358" preserveAspectRatio="xMidYMid slice"/>` : `
-      <text x="22" y="34" font-family="EB Garamond" font-weight="600" font-size="9" letter-spacing="2.2" fill="#0A1D8C">${C.surtitre}</text>
-      <text x="125" y="96" text-anchor="middle" font-family="EB Garamond" font-weight="700" font-size="27" fill="#0A1D8C">${C.titre.split(' ').slice(0, 1).join(' ')}</text>
-      <text x="125" y="124" text-anchor="middle" font-family="EB Garamond" font-weight="700" font-size="27" fill="#0A1D8C">${C.titre.split(' ').slice(1).join(' ')}</text>
-      <text x="125" y="150" text-anchor="middle" font-family="EB Garamond" font-style="italic" font-size="16" fill="#3C4590">${C.sous}</text>
+      <text x="22" y="34" font-family="EB Garamond" font-weight="600" font-size="9" letter-spacing="2.2" fill="#1B2755">${C.surtitre}</text>
+      <text x="125" y="96" text-anchor="middle" font-family="EB Garamond" font-weight="700" font-size="27" fill="#1B2755">${C.titre.split(' ').slice(0, 1).join(' ')}</text>
+      <text x="125" y="124" text-anchor="middle" font-family="EB Garamond" font-weight="700" font-size="27" fill="#1B2755">${C.titre.split(' ').slice(1).join(' ')}</text>
+      <text x="125" y="150" text-anchor="middle" font-family="EB Garamond" font-style="italic" font-size="16" fill="#3A4470">${C.sous}</text>
       <rect x="0" y="180" width="250" height="160" fill="#D6D8E5"/>
       <text x="125" y="266" text-anchor="middle" font-family="EB Garamond" font-style="italic" font-size="13" fill="#8E92AE">photo de couverture</text>`}
     </g>
     <g clip-path="url(#cvb)"><rect id="cvl" x="-160" y="-20" width="90" height="400" fill="url(#cvs)" transform="skewX(-16)"/></g>
-    <g fill="none" stroke="#0A1D8C" stroke-width="2.2" stroke-linecap="round">
+    <g fill="none" stroke="#1B2755" stroke-width="2.2" stroke-linecap="round">
       <rect class="ln" x="1" y="1" width="248" height="356" rx="3" pathLength="1" stroke-dasharray="1"/>
       <path class="ln" d="M14 1 V 357" pathLength="1" stroke-dasharray="1" opacity=".5"/>
       <path class="ln" d="M228 68 H 156" pathLength="1" stroke-dasharray="1"/>
@@ -492,7 +501,7 @@ function slideObj(ci, si) {
   const root = el('div', { class: 'slide' }, stage); root.style.display = 'none';
   const s = DECK[ci].slides[si];
   root.style.display = 'block';
-  const o = s.kind === 'q' ? (V2 ? quoteSlideV2(root, s.txt, s.bg, s.spec) : quoteSlide(root, s.txt, s.bg, s.motif, si)) : programmeSlide(root);
+  const o = s.kind === 'q' ? (V2 ? quoteSlideV2(root, s.txt, s.bg, s.spec, si === 0 ? PHOTO[ci] : null) : quoteSlide(root, s.txt, s.bg, s.motif, si)) : programmeSlide(root);
   o.root = root; root.style.display = 'none'; built[key] = o; return o;
 }
 
